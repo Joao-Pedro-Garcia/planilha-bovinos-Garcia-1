@@ -34,7 +34,7 @@ DOURADO = "A47E3B"
 DOURADO_CLARO = "F5EBD7"
 CINZA = "F2F2F2"
 CINZA_MED = "BFBFBF"
-CINZA_ESC = "595959"
+CINZA_ESC = "333333"
 BRANCO = "FFFFFF"
 LARANJA_CLARO = "FCE4D6"
 LARANJA = "C55A11"
@@ -47,8 +47,11 @@ FONTE = "Arial"
 def fill(c):
     return PatternFill("solid", start_color=c, end_color=c)
 
+TAMANHOS = {7: 10, 8: 10, 8.5: 10, 9: 11, 10: 11, 11: 12, 12: 14, 13: 16, 15: 18, 16: 18, 18: 24, 22: 28}
+
 def font(size=10, bold=False, color="000000", italic=False):
-    return Font(name=FONTE, size=size, bold=bold, color=color, italic=italic)
+    """Letras maiores e sem itálico para facilitar a leitura."""
+    return Font(name=FONTE, size=TAMANHOS.get(size, size), bold=bold, color=color, italic=False)
 
 FINO = Side(style="thin", color=CINZA_MED)
 BORDA = Border(left=FINO, right=FINO, top=FINO, bottom=FINO)
@@ -193,7 +196,7 @@ def kpi_strip(ws, row, items, start_col=1, span=2):
         v = ws[f"{a}{row+1}"]
         v.value = f
         v.font = font(13, True, VERDE_ESC)
-        v.alignment = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
+        v.alignment = Alignment(horizontal="center", vertical="center")
         v.number_format = fmt
         for i in range(cidx, cidx + span):
             ws.cell(row, i).fill = fill(VERDE_SUAVE)
@@ -292,7 +295,7 @@ def make_table(ws, tbl, header_row, start_col, cols, nrows, freeze=True):
         h.font = font(9, True, BRANCO if c["t"] != "aux" else "000000")
         h.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         h.border = BORDA
-        ws.column_dimensions[letter].width = c.get("w", 14)
+        ws.column_dimensions[letter].width = max(c.get("w", 14), 16) if c["t"] == "calc" else c.get("w", 14)
         if c["t"] == "aux":
             ws.column_dimensions[letter].hidden = True
         tip = c.get("tip")
@@ -384,7 +387,7 @@ def build(path):
     for n, w in ws_.items():
         w.sheet_view.showGridLines = False
         w.sheet_properties.tabColor = DOURADO if n in (S_CFG, S_REL) else (VERDE_ESC if n == S_PAINEL else VERDE)
-        w.sheet_view.zoomScale = 90
+        w.sheet_view.zoomScale = 100
 
     def name(nm, ref):
         wb.defined_names[nm] = DefinedName(nm, attr_text=ref)
@@ -945,7 +948,7 @@ def build(path):
             c.number_format = hist_fmt[j]
             c.font = font(9)
             c.border = BORDA
-            c.alignment = Alignment(horizontal="center" if j < 10 else "left", shrink_to_fit=j < 10)
+            c.alignment = Alignment(horizontal="center" if j < 10 else "left")
             if i % 2:
                 c.fill = fill(VERDE_SUAVE)
     status_cf(ws, f"K{HR+1}:K{HR+30}", f"K{HR+1}")
@@ -1549,9 +1552,9 @@ def build(path):
             c = ws[f"{a}{row+1}"]; c.value = rot
             c.font = font(9, True, CINZA_ESC); c.alignment = Alignment(horizontal="center", vertical="bottom")
             v = ws[f"{a}{row+2}"]; v.value = f; v.number_format = fmt
-            v.font = font(18, True, VERDE_ESC); v.alignment = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
+            v.font = font(18, True, VERDE_ESC); v.alignment = Alignment(horizontal="center", vertical="center")
             sb = ws[f"{a}{row+3}"]; sb.value = sub
-            sb.font = font(8, False, CINZA_ESC, True); sb.alignment = Alignment(horizontal="center", vertical="top", shrink_to_fit=True)
+            sb.font = font(8, False, CINZA_ESC, True); sb.alignment = Alignment(horizontal="center", vertical="top")
             for i in range(cidx, cidx + 4):
                 first, lastc = i == cidx, i == cidx + 3
                 for rr in (row + 1, row + 2, row + 3):
@@ -1584,7 +1587,7 @@ def build(path):
         ("Receitas", "=kpiReceitas", F_MOEDA, ""),
         ("Resultado", "=kpiResultado", F_MOEDA, "receitas − despesas − compras"),
     ])
-    ws.conditional_formatting.add("N17", CellIsRule(operator="lessThan", formula=["0"], font=Font(name=FONTE, size=18, color=VERMELHO, bold=True)))
+    ws.conditional_formatting.add("N17", CellIsRule(operator="lessThan", formula=["0"], font=Font(name=FONTE, size=24, color=VERMELHO, bold=True)))
 
     # ---- Alertas: mostra somente os que estão ativos ------------------
     section(ws, "B20:F20", "ALERTAS", color=DOURADO)
@@ -1657,17 +1660,21 @@ def build(path):
 
     # ---- Animais por lote ---------------------------------------------
     section(ws, "M20:Q20", "ANIMAIS POR LOTE (ativos)")
-    for j, h in enumerate(["Lote", "Categoria", "Etapa", "Qtd", "Peso médio"]):
-        c = ws.cell(21, 13 + j, h); c.fill = fill(VERDE_CLARO); c.font = font(9, True, VERDE_ESC); c.alignment = Alignment(horizontal="center")
+    for j, (h, c0) in enumerate([("Lote", 13), ("Categoria", 14), ("Qtd", 16), ("Peso médio", 17)]):
+        c = ws.cell(21, c0, h); c.fill = fill(VERDE_CLARO); c.font = font(9, True, VERDE_ESC); c.alignment = Alignment(horizontal="center")
+    ws.cell(21, 15).fill = fill(VERDE_CLARO)
+    ws.merge_cells("N21:O21")
     for i in range(10):
         r = 22 + i
         ws.cell(r, 19, f'=IFERROR(MATCH({i+1},tblLotes[[Aux seq ativo]],0),"")')
-        for j, src in enumerate(["ID do lote", "Categoria", "Etapa atual", "Quantidade atual", "Peso médio atual (kg)"]):
-            c = ws.cell(r, 13 + j, f'=IF($S{r}="","",INDEX(tblLotes[[{src}]],$S{r}))')
-            c.font = font(9, j == 3)
-            c.alignment = Alignment(horizontal="center", shrink_to_fit=True)
-            c.number_format = F_INT if j == 3 else (F_KG if j == 4 else "@")
-            c.border = Border(bottom=Side(style="hair", color=CINZA_MED))
+        ws.merge_cells(f"N{r}:O{r}")
+        for j, (src, c0, fmt) in enumerate([("ID do lote", 13, "@"), ("Categoria", 14, "@"), ("Quantidade atual", 16, F_INT), ("Peso médio atual (kg)", 17, F_KG)]):
+            c = ws.cell(r, c0, f'=IF($S{r}="","",INDEX(tblLotes[[{src}]],$S{r}))')
+            c.font = font(9, j == 2)
+            c.alignment = Alignment(horizontal="center")
+            c.number_format = fmt
+        for cc in range(13, 18):
+            ws.cell(r, cc).border = Border(bottom=Side(style="hair", color=CINZA_MED))
     ws["M32"] = '=IF(COUNTIFS(tblLotes[[Situação]],"Ativo",tblLotes[[ID do lote]],"<>")>10,"Mostrando 10 de "&COUNTIFS(tblLotes[[Situação]],"Ativo",tblLotes[[ID do lote]],"<>")&" lotes – veja todos em CADASTRO DE LOTES","")'
     ws["M32"].font = font(7, False, CINZA_ESC, True)
 
@@ -1804,6 +1811,15 @@ def build(path):
     print_setup(ws)
 
     # ---------------------------------------------------------------------
+    # Letras maiores pedem colunas e linhas maiores
+    for w in wb.worksheets:
+        fator = 1.08 if w.title == S_PAINEL else 1.22
+        for k, d in list(w.column_dimensions.items()):
+            if d.width:
+                d.width = round(d.width * fator, 1)
+        for k, d in list(w.row_dimensions.items()):
+            if d.height:
+                d.height = round(d.height * 1.25, 1)
     wb.calculation = CalcProperties(fullCalcOnLoad=True)
     wb.active = 0
     wb.save(path)
