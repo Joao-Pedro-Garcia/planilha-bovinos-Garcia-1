@@ -179,11 +179,13 @@ e = rows("tblEst")
 chk("Estoque Ivermectina", e[0]["Estoque atual"], 550); chk("Estoque Sal baixo", e[1]["Aux baixo"], 1)
 chk("Ração Z vencida", e[3]["Aux vencido"], 1)
 P = v["PAINEL PRINCIPAL"]
-chk("Painel total", P["B7"].value, 68); chk("Painel machos", P["D7"].value, 42); chk("Painel fêmeas", P["F7"].value, 26)
-chk("Painel pesados", P["J7"].value, 35); chk("Painel peso total", P["N7"].value, 13500); chk("Painel peso médio", P["L7"].value, 13500 / 35)
-chk("Painel lotação sem dados", P["L12"].value, "Dados insuficientes"); chk("Painel animais/ha", P["H12"].value, 68 / 106.48)
-chk("Painel compras", P["B17"].value, 84000); chk("Painel despesas (inclui linha nova)", P["D17"].value, 8000)
-chk("Painel receitas", P["F17"].value, 32000); chk("Painel resultado", P["H17"].value, 32000 - 8000 - 84000)
+chk("Painel total", P["B7"].value, 68); chk("Painel machos", P["F7"].value, 42); chk("Painel fêmeas", P["J7"].value, 26)
+RL = v["RELATÓRIOS"]
+chk("Animais com pesagem", RL["H11"].value, 35); chk("Painel peso total", P["B12"].value, 13500); chk("Painel peso médio", P["N7"].value, 13500 / 35)
+chk("Painel lotação sem dados", P["N12"].value, "Dados insuficientes"); chk("Animais/ha", RL["H15"].value, 68 / 106.48)
+chk("Painel compras", P["B17"].value, 84000); chk("Painel despesas (inclui linha nova)", P["F17"].value, 8000)
+chk("Painel receitas", P["J17"].value, 32000); chk("Painel resultado", P["N17"].value, 32000 - 8000 - 84000)
+chk("Painel 1º alerta ativo", P["B22"].value, "Tratamentos perto do fim → MEDICAMENTOS"); chk("Painel tratamentos em andamento", P["F21"].value, 2)
 cfg = v["CONFIGURAÇÕES"]
 for r in range(16, 26):
     chk("Verificação: " + cfg.cell(r, 2).value, cfg.cell(r, 3).value, "✔ OK")
@@ -199,5 +201,5 @@ chk("Histórico L03 linha 3 GMD", EV["I12"].value, 40 / 62)
 C = v["RECRIA"]; E_ = v["ENGORDA"]; CR = v["CRIA"]
 chk("RECRIA lista L05", C["B10"].value, "L05")
 chk("ENGORDA lotes", sorted([E_.cell(r, 2).value for r in (10, 11)]), ["L03", "L04"])
-chk("CRIA matrizes", CR["B9"].value, 18); chk("CRIA bezerros", CR["D9"].value, 7)
+chk("CRIA matrizes", CR["B9"].value, 18); chk("CRIA bezerros", CR["E9"].value, 7)
 print("\nTOTAL DE FALHAS:", len(fails), fails)

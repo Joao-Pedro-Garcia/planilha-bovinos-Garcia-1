@@ -114,7 +114,25 @@ def set_widths(ws, widths):
     for k, v in widths.items():
         ws.column_dimensions[k].width = v
 
+SUBTITULOS = {
+    "CONFIGURAÇÕES DO SISTEMA": "Células amarelas podem ser alteradas. Listas marcadas como FIXA não devem ser renomeadas.",
+    "CADASTRO DE LOTES": "Um lote por linha. A quantidade atual é calculada automaticamente. Clique no  +  acima das colunas para ver detalhes.",
+    "REBANHO – MOVIMENTAÇÕES E HISTÓRICO": "Nascimentos, mortes, transferências, ajustes e mudança de etapa. Compras e vendas têm abas próprias.",
+    "COMPRAS DE ANIMAIS": "Cada compra entra automaticamente no lote de destino.",
+    "PESAGENS": "Informe a quantidade de animais e o PESO TOTAL do grupo. O restante é automático.",
+    "EVOLUÇÃO DE PESO E DESEMPENHO": "Escolha o lote na célula amarela. Tudo é calculado a partir da aba PESAGENS.",
+    "CRIA – LOTES ATIVOS NA ETAPA": "Lotes ativos na etapa Cria. Nascimentos são lançados na aba REBANHO.",
+    "RECRIA – LOTES ATIVOS NA ETAPA": "Lotes ativos na etapa Recria. Para mudar de etapa, lance 'Mudança de etapa' na aba REBANHO.",
+    "ENGORDA – LOTES ATIVOS NA ETAPA": "Lotes ativos na etapa Engorda.",
+    "MEDICAMENTOS E TRATAMENTOS": "Contador automático do período informado. Não substitui a orientação do veterinário.",
+    "DESPESAS": "Todas as despesas, exceto a compra de animais (que vai em COMPRAS DE ANIMAIS).",
+    "RECEITAS": "'Venda de animais' retira os animais do lote automaticamente.",
+    "ESTOQUE DE INSUMOS": "Esquerda: produtos e saldo.  Direita: entradas e saídas.",
+    "RELATÓRIOS GERENCIAIS": "Escolha um período nas células amarelas (em branco = todo o histórico).",
+}
+
 def title_block(ws, titulo, subtitulo, ncols, legenda=True):
+    subtitulo = SUBTITULOS.get(titulo, subtitulo)
     last = L(ncols)
     ws.merge_cells(f"A1:{last}1")
     c = ws["A1"]
@@ -131,18 +149,38 @@ def title_block(ws, titulo, subtitulo, ncols, legenda=True):
     c.value = subtitulo
     c.font = font(10, False, CINZA_ESC, True)
     c.alignment = Alignment(vertical="center", indent=1, wrap_text=True)
-    ws.row_dimensions[2].height = 36
+    ws.row_dimensions[2].height = 22
     if legenda:
         legend_row(ws, 3)
 
 def legend_row(ws, r):
-    c = ws.cell(r, 1, "Cabeçalhos:   VERDE-ESCURO = obrigatório   |   VERDE-ACINZENTADO = opcional   |   DOURADO = automático (não digitar)   |   "
-                      "Passe o mouse sobre o cabeçalho para ver a explicação do campo.")
+    c = ws.cell(r, 1, "Verde-escuro = obrigatório   •   Verde-claro = opcional   •   Dourado = automático (não digitar)")
     c.font = font(8, True, CINZA_ESC)
 
 
+KPI_MANTER = {
+    "CADASTRO DE LOTES": ["Lotes ativos", "Total de animais", "Lotes com pendências"],
+    "REBANHO": ["Total de animais", "Nascimentos registrados", "Mortes registradas"],
+    "COMPRAS DE ANIMAIS": ["Total investido em compras", "Animais comprados", "Valor médio por animal", "Lançamentos com pendência"],
+    "PESAGENS": ["Pesagens registradas (linhas válidas)", "Data da pesagem mais recente", "Peso médio do rebanho (kg)", "Lançamentos com pendência"],
+    "EVOLUÇÃO DE PESO": ["Categoria", "Quantidade atual", "Peso médio atual (kg)", "GMD acumulado (kg por dia)"],
+    "CRIA": ["Animais na etapa", "Peso médio (kg)", "GMD médio ponderado (kg por dia)", "Despesas lançadas na etapa",
+             "Matrizes na cria", "Bezerros(as) na cria", "Nascimentos – últimos 12 meses"],
+    "RECRIA": ["Animais na etapa", "Peso médio (kg)", "GMD médio ponderado (kg por dia)", "Despesas lançadas na etapa"],
+    "ENGORDA": ["Animais na etapa", "Peso médio (kg)", "GMD médio ponderado (kg por dia)", "Despesas lançadas na etapa"],
+    "MEDICAMENTOS E TRATAMENTOS": ["Em andamento", "Próximos do término", "Agendados"],
+    "DESPESAS": ["Despesas totais", "Despesas no mês atual", "Despesas no ano atual", "Lançamentos com pendência"],
+    "RECEITAS": ["Receitas totais", "Venda de animais", "Animais vendidos", "Resultado financeiro"],
+    "ESTOQUE": ["Produtos cadastrados", "Com estoque baixo", "Vencidos", "Próximos do vencimento"],
+}
+
 def kpi_strip(ws, row, items, start_col=1, span=2):
-    """items: lista de (rótulo, fórmula, formato)."""
+    """items: lista de (rótulo, fórmula, formato). Mostra só os indicadores essenciais da aba."""
+    manter = KPI_MANTER.get(ws.title)
+    if manter:
+        items = [it for it in items if it[0] in manter]
+    if len(items) <= 4:
+        span = 3
     cidx = start_col
     for rot, f, fmt in items:
         a, b = L(cidx), L(cidx + span - 1)
@@ -557,7 +595,7 @@ def build(path):
         {"n": "Custo por arroba produzida", "t": "calc", "w": 12, "fmt": F_MOEDA, "al": "center",
          "f": f'IF({lb},"",IF(AND(ISNUMBER({{@Arrobas produzidas (estimado)}}),N({{@Arrobas produzidas (estimado)}})>0),{{@Despesas diretas}}/{{@Arrobas produzidas (estimado)}},"Dados insuficientes"))'},
         {"n": "Verificação do cadastro", "t": "calc", "w": 46,
-         "f": f'IF({lb},IF(COUNTA({{@Categoria}},{{@Sexo}},{{@Quantidade inicial}},{{@Data de entrada}})>0,"⚠ Informe o ID do lote",""),IF({{@Aux problemas}}="","✔ OK",{{@Aux problemas}}))'},
+         "f": f'IF({lb},IF(COUNTA({{@Categoria}},{{@Sexo}},{{@Quantidade inicial}},{{@Data de entrada}})>0,"⚠ Informe o ID do lote",""),IF({{@Aux problemas}}="","✔ OK",LEFT({{@Aux problemas}},LEN({{@Aux problemas}})-2)))'},
         # auxiliares
         {"n": "Aux id duplicado", "t": "aux", "f": f'IF({lb},"",IF(COUNTIF({{ID do lote}},{id_})>1,1,0))'},
         {"n": "Aux incompleto", "t": "aux",
@@ -599,7 +637,21 @@ def build(path):
         ("Peso total estimado (kg)", '=SUM(tblLotes[[Peso total estimado (kg)]])', F_KG),
         ("Lotes com pendências", '=SUMPRODUCT(--(tblLotes[[Aux problemas]]<>""))', F_INT),
     ])
+    principais = ["ID do lote", "Categoria", "Sexo", "Quantidade inicial", "Data de entrada", "Origem", "Finalidade",
+                  "Etapa inicial", "Situação", "Observações", "Quantidade atual", "Etapa atual", "Data da última pesagem",
+                  "Peso médio atual (kg)", "GMD último período (kg por dia)", "Verificação do cadastro"]
+    detalhes = ["Compras", "Nascimentos e entradas", "Vendas", "Mortes", "Outras saídas e transferências",
+                "Peso total estimado (kg)", "Arrobas estimadas", "GMD acumulado (kg por dia)", "Arrobas produzidas (estimado)",
+                "Valor de compra", "Despesas diretas", "Custo direto por animal", "Custo por arroba produzida"]
+    by = {c["n"]: c for c in cols}
+    cols = [by[n] for n in principais] + [by[n] for n in detalhes] + [c for c in cols if c["n"] not in principais + detalhes]
     info, f0, l0 = make_table(ws, T, HDR_ROW, 1, cols, N_LOTES)
+    d1, d2 = info[detalhes[0]], info[detalhes[-1]]
+    ws.column_dimensions.group(d1, d2, hidden=True, outline_level=1)
+    ws.column_dimensions[d1].width = 12
+    ws[f"{d1}7"] = "Detalhes: entradas, saídas, peso, desempenho e custos  (clique no  +  acima)"
+    ws[f"{d1}7"].font = font(8, True, DOURADO)
+    ws.sheet_properties.outlinePr.summaryRight = False
     vc = info["Verificação do cadastro"]
     status_cf(ws, f"{vc}{f0}:{vc}{l0}", f"{vc}{f0}")
     qa = info["Quantidade atual"]
@@ -947,17 +999,17 @@ def build(path):
             top = 11
         hdr = top + 1
         ws.row_dimensions[hdr].height = 42
-        vcols = [("Lote", "ID do lote", "@", 13), ("Categoria", "Categoria", "@", 14), ("Sexo", "Sexo", "@", 8),
-                 ("Data de entrada", "Data de entrada", F_DATA, 11), ("Qtd inicial", "Quantidade inicial", F_INT, 8),
-                 ("Compras", "Compras", F_INT, 8), ("Nascimentos e entradas", "Nascimentos e entradas", F_INT, 10),
-                 ("Vendas", "Vendas", F_INT, 8), ("Mortes", "Mortes", F_INT, 8),
-                 ("Outras saídas e transferências", "Outras saídas e transferências", F_INT, 11),
-                 ("Qtd atual", "Quantidade atual", F_INT, 8), ("Última pesagem", "Data da última pesagem", F_DATA, 11),
-                 ("Peso médio atual (kg)", "Peso médio atual (kg)", F_KG, 10), ("Peso total estimado (kg)", "Peso total estimado (kg)", F_KG, 11),
-                 ("Arrobas estimadas", "Arrobas estimadas", F_ARROBA, 10), ("GMD último período", "GMD último período (kg por dia)", F_GMD, 10),
-                 ("GMD acumulado", "GMD acumulado (kg por dia)", F_GMD, 10), ("Despesas diretas", "Despesas diretas", F_MOEDA, 12),
-                 ("Custo direto por animal", "Custo direto por animal", F_MOEDA, 11), ("Custo por arroba produzida", "Custo por arroba produzida", F_MOEDA, 11),
-                 ("Verificação do cadastro", "Verificação do cadastro", "@", 40)]
+        vcols = [("Lote", ["ID do lote"], "@", 13), ("Categoria", ["Categoria"], "@", 15), ("Sexo", ["Sexo"], "@", 8),
+                 ("Qtd atual", ["Quantidade atual"], F_INT, 9),
+                 ("Entradas", ["Compras", "Nascimentos e entradas"], F_INT, 9),
+                 ("Saídas", ["Vendas", "Mortes", "Outras saídas e transferências"], F_INT, 9),
+                 ("Última pesagem", ["Data da última pesagem"], F_DATA, 12),
+                 ("Peso médio (kg)", ["Peso médio atual (kg)"], F_KG, 11),
+                 ("GMD (kg/dia)", ["GMD último período (kg por dia)"], F_GMD, 11),
+                 ("Arrobas estimadas", ["Arrobas estimadas"], F_ARROBA, 11),
+                 ("Despesas do lote", ["Despesas diretas"], F_MOEDA, 13),
+                 ("Custo por animal", ["Custo direto por animal"], F_MOEDA, 12),
+                 ("Situação", ["Verificação do cadastro"], "@", 44)]
         ws.column_dimensions["A"].width = 4
         ws.column_dimensions["A"].hidden = True
         for j, (h, src, fmt, w) in enumerate(vcols):
@@ -971,11 +1023,12 @@ def build(path):
             r = hdr + 1 + i
             ws.cell(r, 1, f'=IFERROR(MATCH({e}&"|"&{i+1},tblLotes[[Aux chave etapa]],0),"")')
             for j, (h, src, fmt, w) in enumerate(vcols):
-                c = ws.cell(r, 2 + j, f'=IF($A{r}="","",INDEX(tblLotes[[{src}]],$A{r}))')
+                expr = "+".join(f"INDEX(tblLotes[[{x}]],$A{r})" for x in src)
+                c = ws.cell(r, 2 + j, f'=IF($A{r}="","",{expr})')
                 c.number_format = fmt
                 c.font = font(9)
                 c.border = Border(bottom=Side(style="hair", color=CINZA_MED))
-                c.alignment = Alignment(horizontal="left" if j in (0, 1, 20) else "center")
+                c.alignment = Alignment(horizontal="left" if j in (0, 1, len(vcols) - 1) else "center")
                 if i % 2:
                     c.fill = fill(VERDE_SUAVE)
         lastc = L(1 + len(vcols))
@@ -1194,7 +1247,7 @@ def build(path):
         {"n": "Data de validade", "t": "opt", "w": 12, "fmt": F_DATA, "dv": ("date", None)},
         {"n": "Estoque mínimo", "t": "opt", "w": 10, "fmt": "#,##0.00", "dv": ("decimal", "0")},
         {"n": "Situação", "t": "calc", "w": 40,
-         "f": f'IF({pb},"",IF({{@Aux alertas}}="","✔ OK",{{@Aux alertas}}))'},
+         "f": f'IF({pb},"",IF({{@Aux alertas}}="","✔ OK",LEFT({{@Aux alertas}},LEN({{@Aux alertas}})-2)))'},
         {"n": "Observações", "t": "opt", "w": 20},
         {"n": "Aux baixo", "t": "aux", "f": f'IF({pb},0,IF(AND(ISNUMBER({{@Estoque mínimo}}),{{@Estoque atual}}<={{@Estoque mínimo}}),1,0))'},
         {"n": "Aux vencido", "t": "aux", "f": f'IF({pb},0,IF(AND(ISNUMBER({{@Data de validade}}),N({{@Data de validade}})<cfgHoje),1,0))'},
@@ -1459,119 +1512,136 @@ def build(path):
     ws.row_dimensions[2].height = 22
     ws.row_dimensions[3].height = 4
 
+    # ---- cálculos de apoio (colunas ocultas U:W) ----------------------
+    for col_ in ("S", "T", "U", "V", "W"):
+        ws.column_dimensions[col_].hidden = True
+    apoio = [
+        ("kpiTotal", "=SUM(tblLotes[[Quantidade atual]])"),
+        ("kpiMachos", '=SUMIFS(tblLotes[[Quantidade atual]],tblLotes[[Sexo]],"Macho")'),
+        ("kpiFemeas", '=SUMIFS(tblLotes[[Quantidade atual]],tblLotes[[Sexo]],"Fêmea")'),
+        ("kpiMistos", '=SUMIFS(tblLotes[[Quantidade atual]],tblLotes[[Sexo]],"Misto")'),
+        ("kpiPesados", "=SUM(tblLotes[[Aux qtd com peso]])"),
+        ("kpiPesoTotal", "=SUM(tblLotes[[Peso total estimado (kg)]])"),
+        ("kpiPesoMedio", '=IF(kpiPesados>0,kpiPesoTotal/kpiPesados,"Dados insuficientes")'),
+        ("kpiArrobas", '=IF(kpiPesados>0,kpiPesoTotal/cfgKgArroba,"Dados insuficientes")'),
+        ("kpiAnimHa", '=IF(AND(kpiTotal>0,cfgHaPast>0),kpiTotal/cfgHaPast,"Dados insuficientes")'),
+        ("kpiHaAnimal", '=IF(AND(kpiTotal>0,cfgHaPast>0),cfgHaPast/kpiTotal,"Dados insuficientes")'),
+        ("kpiLotacao", '=IF(OR(kpiTotal<=0,cfgHaPast<=0,cfgPesoUA<=0,kpiPesados<kpiTotal),"Dados insuficientes",(kpiPesoTotal/cfgPesoUA)/cfgHaPast)'),
+        ("kpiCompras", "=SUMIFS(tblCompras[[Valor total]],tblCompras[[Aux conta]],1)"),
+        ("kpiDespesas", "=SUMIFS(tblDesp[[Valor]],tblDesp[[Aux conta]],1)"),
+        ("kpiReceitas", "=SUMIFS(tblRec[[Valor total]],tblRec[[Aux conta]],1)"),
+        ("kpiResultado", "=kpiReceitas-kpiDespesas-kpiCompras"),
+        ("kpiTratAndamento", '=COUNTIF(tblMed[[Situação do tratamento]],"Em andamento")+COUNTIF(tblMed[[Situação do tratamento]],"Próximo do término")'),
+    ]
+    for i, (nm, f) in enumerate(apoio):
+        r = 40 + i
+        ws.cell(r, 21, nm)
+        ws.cell(r, 22, f)
+        name(nm, f"{q(S_PAINEL)}!$V${r}")
+
     def cards(row, titulo, items):
         section(ws, f"B{row}:Q{row}", titulo)
         cidx = 2
-        for rot, f, fmt, sub, nm in items:
-            a, b = L(cidx), L(cidx + 1)
+        for rot, f, fmt, sub in items:
+            a, b = L(cidx), L(cidx + 3)
             for rr in (row + 1, row + 2, row + 3):
                 ws.merge_cells(f"{a}{rr}:{b}{rr}")
             c = ws[f"{a}{row+1}"]; c.value = rot
-            c.font = font(8, True, CINZA_ESC); c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+            c.font = font(9, True, CINZA_ESC); c.alignment = Alignment(horizontal="center", vertical="bottom")
             v = ws[f"{a}{row+2}"]; v.value = f; v.number_format = fmt
-            v.font = font(15, True, VERDE_ESC); v.alignment = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
-            s = ws[f"{a}{row+3}"]; s.value = sub
-            s.font = font(7, False, CINZA_ESC, True); s.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-            for i in (cidx, cidx + 1):
-                ws.cell(row + 1, i).fill = fill(BRANCO)
-                ws.cell(row + 2, i).fill = fill(VERDE_SUAVE)
-                ws.cell(row + 3, i).fill = fill(VERDE_SUAVE)
-                ws.cell(row + 1, i).border = Border(top=Side(style="thick", color=DOURADO), left=FINO if i == cidx else None, right=FINO if i == cidx + 1 else None)
-                ws.cell(row + 2, i).border = Border(left=FINO if i == cidx else None, right=FINO if i == cidx + 1 else None)
-                ws.cell(row + 3, i).border = Border(bottom=FINO, left=FINO if i == cidx else None, right=FINO if i == cidx + 1 else None)
-            if nm:
-                name(nm, f"{q(S_PAINEL)}!${a}${row+2}")
-            cidx += 2
-        ws.row_dimensions[row + 1].height = 26
-        ws.row_dimensions[row + 2].height = 30
-        ws.row_dimensions[row + 3].height = 22
+            v.font = font(18, True, VERDE_ESC); v.alignment = Alignment(horizontal="center", vertical="center", shrink_to_fit=True)
+            sb = ws[f"{a}{row+3}"]; sb.value = sub
+            sb.font = font(8, False, CINZA_ESC, True); sb.alignment = Alignment(horizontal="center", vertical="top", shrink_to_fit=True)
+            for i in range(cidx, cidx + 4):
+                first, lastc = i == cidx, i == cidx + 3
+                for rr in (row + 1, row + 2, row + 3):
+                    ws.cell(rr, i).fill = fill(VERDE_SUAVE)
+                    ws.cell(rr, i).border = Border(
+                        left=Side(style="medium", color=BRANCO) if first else None,
+                        right=Side(style="medium", color=BRANCO) if lastc else None,
+                        top=Side(style="thick", color=DOURADO) if rr == row + 1 else None)
+            cidx += 4
+        ws.row_dimensions[row + 1].height = 20
+        ws.row_dimensions[row + 2].height = 34
+        ws.row_dimensions[row + 3].height = 18
 
     cards(5, "REBANHO", [
-        ("Total de animais", "=SUM(tblLotes[[Quantidade atual]])", F_INT,
-         '=COUNTIFS(tblLotes[[Situação]],"Ativo",tblLotes[[ID do lote]],"<>")&" lote(s) ativo(s)"', "kpiTotal"),
-        ("Machos", '=SUMIFS(tblLotes[[Quantidade atual]],tblLotes[[Sexo]],"Macho")', F_INT, "lotes cadastrados como Macho", "kpiMachos"),
-        ("Fêmeas", '=SUMIFS(tblLotes[[Quantidade atual]],tblLotes[[Sexo]],"Fêmea")', F_INT, "lotes cadastrados como Fêmea", "kpiFemeas"),
-        ("Sexo não discriminado", '=SUMIFS(tblLotes[[Quantidade atual]],tblLotes[[Sexo]],"Misto")', F_INT, "animais em lotes mistos", None),
-        ("Animais com pesagem", '=SUM(tblLotes[[Aux qtd com peso]])', F_INT,
-         '=IF(kpiTotal=0,"",FIXED(kpiPesados/kpiTotal*100,0)&"% do rebanho")', "kpiPesados"),
-        ("Peso médio (kg)", '=IF(kpiPesados>0,kpiPesoTotal/kpiPesados,"Dados insuficientes")', F_KG, "animais com pesagem", "kpiPesoMedio"),
-        ("Peso total estimado (kg)", '=SUM(tblLotes[[Peso total estimado (kg)]])', F_KG, "peso médio do lote × quantidade atual", "kpiPesoTotal"),
-        ("Arrobas totais", '=IF(kpiPesados>0,kpiPesoTotal/cfgKgArroba,"Dados insuficientes")', F_ARROBA,
-         '="arroba de "&cfgKgArroba&" kg"', "kpiArrobas"),
+        ("Total de animais", "=kpiTotal", F_INT, '=IF(kpiMistos>0,kpiMistos&" em lotes mistos (sexo não separado)","")'),
+        ("Machos", "=kpiMachos", F_INT, ""),
+        ("Fêmeas", "=kpiFemeas", F_INT, ""),
+        ("Peso médio (kg)", "=kpiPesoMedio", F_KG, '=IF(kpiTotal=0,"",kpiPesados&" de "&kpiTotal&" animais com pesagem")'),
     ])
-    cards(10, "ÁREA E LOTAÇÃO", [
-        ("Área total (ha)", "=cfgHaTotal", F_HA, '=FIXED(cfgAlqTotal,2)&" alqueires"', None),
-        ("Área de pastagem (ha)", "=cfgHaPast", F_HA, '=FIXED(cfgAlqPast,2)&" alqueires"', None),
-        ("Área restante (ha)", "=cfgHaRest", F_HA, "uso não especificado – fora da lotação", None),
-        ("Animais por hectare", '=IF(AND(kpiTotal>0,cfgHaPast>0),kpiTotal/cfgHaPast,"Dados insuficientes")', "0.00", "na área de pastagem", "kpiAnimHa"),
-        ("Hectares por animal", '=IF(AND(kpiTotal>0,cfgHaPast>0),cfgHaPast/kpiTotal,"Dados insuficientes")', "0.00", "na área de pastagem", None),
-        ("Taxa de lotação (UA/ha)", '=IF(OR(kpiTotal<=0,cfgHaPast<=0,cfgPesoUA<=0,kpiPesados<kpiTotal),"Dados insuficientes",(kpiPesoTotal/cfgPesoUA)/cfgHaPast)', "0.00",
-         '=IF(kpiTotal<=0,"sem animais cadastrados",IF(kpiPesados<kpiTotal,"faltam pesagens de "&(kpiTotal-kpiPesados)&" animal(is)","1 UA = "&cfgPesoUA&" kg"))', "kpiLotacao"),
-        ("Fator de conversão", "=cfgFator", "0.00", "hectares por alqueire", None),
-        ("Lotes ativos", '=COUNTIFS(tblLotes[[Situação]],"Ativo",tblLotes[[ID do lote]],"<>")', F_INT, "ver CADASTRO DE LOTES", None),
+    cards(10, "PESO E ÁREA", [
+        ("Peso total estimado (kg)", "=kpiPesoTotal", F_KG, ""),
+        ("Arrobas totais", "=kpiArrobas", F_ARROBA, '="arroba de "&cfgKgArroba&" kg"'),
+        ("Área de pastagem (ha)", "=cfgHaPast", F_HA, '="área total "&FIXED(cfgHaTotal,2)&" ha  •  restante "&FIXED(cfgHaRest,2)&" ha"'),
+        ("Taxa de lotação (UA/ha)", "=kpiLotacao", "0.00",
+         '=IF(ISNUMBER(kpiAnimHa),FIXED(kpiAnimHa,2)&" animais/ha  •  "&FIXED(kpiHaAnimal,2)&" ha/animal","")'),
     ])
-    cards(15, "FINANCEIRO E SANIDADE (acumulado)", [
-        ("Compras acumuladas", "=SUMIFS(tblCompras[[Valor total]],tblCompras[[Aux conta]],1)", F_MOEDA,
-         '=SUMIFS(tblCompras[[Quantidade]],tblCompras[[Aux conta]],1)&" animal(is) comprado(s)"', "kpiCompras"),
-        ("Despesas acumuladas", "=SUMIFS(tblDesp[[Valor]],tblDesp[[Aux conta]],1)", F_MOEDA, "sem compras de animais", "kpiDespesas"),
-        ("Receitas acumuladas", "=SUMIFS(tblRec[[Valor total]],tblRec[[Aux conta]],1)", F_MOEDA,
-         '=SUMIFS(tblRec[[Quantidade vendida]],tblRec[[Aux conta]],1,tblRec[[Tipo de receita]],"Venda de animais")&" animal(is) vendido(s)"', "kpiReceitas"),
-        ("Resultado financeiro", "=kpiReceitas-kpiDespesas-kpiCompras", F_MOEDA, "receitas − despesas − compras", "kpiResultado"),
-        ("Tratamentos em andamento", '=COUNTIF(tblMed[[Situação do tratamento]],"Em andamento")+COUNTIF(tblMed[[Situação do tratamento]],"Próximo do término")', F_INT, "contadores ativos", None),
-        ("Próximos do término", '=COUNTIF(tblMed[[Situação do tratamento]],"Próximo do término")', F_INT,
-         '="até "&cfgDiasAvisoTrat&" dia(s) restantes"', None),
-        ("Alertas ativos", "=COUNTIF(F22:F33,\">0\")", F_INT, "ver lista de alertas abaixo", "kpiAlertas"),
-        ("Lançamentos pendentes", "=F31", F_INT, "incompletos – não contabilizados", None),
+    cards(15, "FINANCEIRO (acumulado)", [
+        ("Compras de animais", "=kpiCompras", F_MOEDA, ""),
+        ("Despesas", "=kpiDespesas", F_MOEDA, ""),
+        ("Receitas", "=kpiReceitas", F_MOEDA, ""),
+        ("Resultado", "=kpiResultado", F_MOEDA, "receitas − despesas − compras"),
     ])
-    ws.conditional_formatting.add("H17", CellIsRule(operator="lessThan", formula=["0"], font=Font(name=FONTE, size=15, color=VERMELHO, bold=True)))
-    ws.conditional_formatting.add("N17", CellIsRule(operator="greaterThan", formula=["0"], font=Font(name=FONTE, size=15, color=LARANJA, bold=True)))
-    ws.conditional_formatting.add("P17", CellIsRule(operator="greaterThan", formula=["0"], font=Font(name=FONTE, size=15, color=LARANJA, bold=True)))
+    ws.conditional_formatting.add("N17", CellIsRule(operator="lessThan", formula=["0"], font=Font(name=FONTE, size=18, color=VERMELHO, bold=True)))
 
-    # Alertas
-    section(ws, "B20:F20", "ALERTAS IMPORTANTES", color=DOURADO)
-    for j, h in enumerate(["Alerta", "", "", "", "Qtd"]):
-        c = ws.cell(21, 2 + j, h)
-        c.fill = fill(DOURADO_CLARO); c.font = font(9, True, CINZA_ESC)
+    # ---- Alertas: mostra somente os que estão ativos ------------------
+    section(ws, "B20:F20", "ALERTAS", color=DOURADO)
     ws.merge_cells("B21:E21")
+    ws["B21"] = "Tratamentos em andamento"
+    ws["B21"].font = font(9, True, VERDE_ESC)
+    ws["F21"] = "=kpiTratAndamento"
+    ws["F21"].font = font(10, True, VERDE_ESC)
+    ws["F21"].alignment = Alignment(horizontal="center")
+    for cc in range(2, 7):
+        ws.cell(21, cc).fill = fill(VERDE_SUAVE)
     alertas = [
-        ("Tratamentos próximos do término", '=COUNTIF(tblMed[[Situação do tratamento]],"Próximo do término")'),
-        ("Produtos com estoque baixo", "=SUM(tblEst[[Aux baixo]])"),
-        ("Produtos vencidos", "=SUM(tblEst[[Aux vencido]])"),
-        ("Produtos próximos do vencimento", "=SUM(tblEst[[Aux vencendo]])"),
-        ("Lotes com saldo negativo", '=COUNTIF(tblLotes[[Quantidade atual]],"<0")'),
-        ("Lotes com pesagem pendente/desatualizada", "=SUM(tblLotes[[Aux pesagem pendente]])"),
-        ("Lotes com possível contagem dupla", "=SUM(tblLotes[[Aux dupla contagem]])"),
-        ("Lotes com ID duplicado ou campos em branco", '=SUMPRODUCT(((tblLotes[[Aux id duplicado]]=1)+(tblLotes[[Aux incompleto]]=1)>0)*1)'),
-        ("Lotes ativos sem animais / encerrados com animais", "=SUM(tblLotes[[Aux situação incoerente]])"),
-        ("Lançamentos incompletos (não contabilizados)",
+        ("Tratamentos perto do fim → MEDICAMENTOS", '=COUNTIF(tblMed[[Situação do tratamento]],"Próximo do término")'),
+        ("Estoque baixo → ESTOQUE", "=SUM(tblEst[[Aux baixo]])"),
+        ("Produtos vencidos → ESTOQUE", "=SUM(tblEst[[Aux vencido]])"),
+        ("Produtos perto do vencimento → ESTOQUE", "=SUM(tblEst[[Aux vencendo]])"),
+        ("Lotes com saldo negativo → LOTES", '=COUNTIF(tblLotes[[Quantidade atual]],"<0")'),
+        ("Lotes sem pesagem recente → LOTES", "=SUM(tblLotes[[Aux pesagem pendente]])"),
+        ("Possível contagem dupla → LOTES", "=SUM(tblLotes[[Aux dupla contagem]])"),
+        ("Cadastro de lote incompleto/repetido → LOTES", '=SUMPRODUCT(((tblLotes[[Aux id duplicado]]=1)+(tblLotes[[Aux incompleto]]=1)>0)*1)'),
+        ("Situação do lote incoerente → LOTES", "=SUM(tblLotes[[Aux situação incoerente]])"),
+        ("Lançamentos não contabilizados",
          "=COUNTIF(tblMov[[Aux conta]],0)+COUNTIF(tblCompras[[Aux conta]],0)+COUNTIF(tblPes[[Aux conta]],0)+COUNTIF(tblMed[[Aux conta]],0)"
          "+COUNTIF(tblDesp[[Aux conta]],0)+COUNTIF(tblRec[[Aux conta]],0)+COUNTIF(tblMovEst[[Aux conta]],0)"),
         ("Possíveis lançamentos duplicados",
          "=SUM(tblMov[[Aux duplicidade]])+SUM(tblCompras[[Aux duplicidade]])+SUM(tblPes[[Aux duplicidade]])+SUM(tblMed[[Aux duplicidade]])"
          "+SUM(tblDesp[[Aux duplicidade]])+SUM(tblRec[[Aux duplicidade]])+SUM(tblMovEst[[Aux duplicidade]])"),
-        ("Falhas na verificação do sistema", "=chkFalhas"),
+        ("Falhas na verificação → CONFIGURAÇÕES", "=chkFalhas"),
     ]
+    A0 = 22
     for i, (rot, f) in enumerate(alertas):
+        r = A0 + i
+        ws.cell(r, 21, rot)
+        ws.cell(r, 22, f)
+        ws.cell(r, 23, f'=IF(N(V{r})>0,COUNTIF(V${A0}:V{r},">0"),"")')
+    AL = f"$U${A0}:$U${A0+len(alertas)-1}"
+    AV = f"$V${A0}:$V${A0+len(alertas)-1}"
+    AW = f"$W${A0}:$W${A0+len(alertas)-1}"
+    for i in range(10):
         r = 22 + i
         ws.merge_cells(f"B{r}:E{r}")
-        ws.cell(r, 2, rot).font = font(9)
-        c = ws.cell(r, 6, f)
-        c.number_format = F_INT
-        c.font = font(10, True)
+        ws.cell(r, 2, f'=IFERROR(INDEX({AL},MATCH({i+1},{AW},0)),IF({i+1}=1,"✔ Nenhum alerta no momento",""))').font = font(9)
+        c = ws.cell(r, 6, f'=IFERROR(INDEX({AV},MATCH({i+1},{AW},0)),"")')
+        c.font = font(10, True, LARANJA)
         c.alignment = Alignment(horizontal="center")
         for cc in range(2, 7):
             ws.cell(r, cc).border = Border(bottom=Side(style="hair", color=CINZA_MED))
-    ws.conditional_formatting.add("F22:F33", CellIsRule(operator="greaterThan", formula=["0"], fill=fill(LARANJA_CLARO), font=Font(name=FONTE, color=LARANJA, bold=True)))
-    ws.conditional_formatting.add("F22:F33", CellIsRule(operator="equal", formula=["0"], font=Font(name=FONTE, color=VERDE)))
-    ws["B34"] = "Abra a aba indicada e use o filtro da coluna 'Situação'/'Verificação' para localizar cada item."
-    ws["B34"].font = font(7, False, CINZA_ESC, True)
+    ws.conditional_formatting.add("B22:E31", FormulaRule(formula=['LEFT($B22,1)="✔"'], font=Font(name=FONTE, color=VERDE, bold=True)))
+    ws.conditional_formatting.add("B22:F31", FormulaRule(formula=['N($F22)>0'], fill=fill(LARANJA_CLARO)))
 
-    # Quantidade por categoria
+    # ---- Animais por categoria ----------------------------------------
     section(ws, "H20:K20", "ANIMAIS POR CATEGORIA")
     for j, h in enumerate(["Categoria", "", "Qtd", "%"]):
         c = ws.cell(21, 8 + j, h); c.fill = fill(VERDE_CLARO); c.font = font(9, True, VERDE_ESC)
+        c.alignment = Alignment(horizontal="left" if j == 0 else "center")
     ws.merge_cells("H21:I21")
-    for i in range(12):
+    for i in range(10):
         r = 22 + i
         src = ANIM_CAT[0] + i
         ws.merge_cells(f"H{r}:I{r}")
@@ -1583,14 +1653,13 @@ def build(path):
             if cc > 9:
                 ws.cell(r, cc).font = font(9, cc == 10)
                 ws.cell(r, cc).alignment = Alignment(horizontal="center")
-    ws.conditional_formatting.add("J22:J33", DataBarRule(start_type="num", start_value=0, end_type="max", color="95D5B2"))
+    ws.conditional_formatting.add("J22:J31", DataBarRule(start_type="num", start_value=0, end_type="max", color="95D5B2"))
 
-    # Quantidade por lote
+    # ---- Animais por lote ---------------------------------------------
     section(ws, "M20:Q20", "ANIMAIS POR LOTE (ativos)")
     for j, h in enumerate(["Lote", "Categoria", "Etapa", "Qtd", "Peso médio"]):
         c = ws.cell(21, 13 + j, h); c.fill = fill(VERDE_CLARO); c.font = font(9, True, VERDE_ESC); c.alignment = Alignment(horizontal="center")
-    ws.column_dimensions["S"].hidden = True
-    for i in range(12):
+    for i in range(10):
         r = 22 + i
         ws.cell(r, 19, f'=IFERROR(MATCH({i+1},tblLotes[[Aux seq ativo]],0),"")')
         for j, src in enumerate(["ID do lote", "Categoria", "Etapa atual", "Quantidade atual", "Peso médio atual (kg)"]):
@@ -1599,27 +1668,11 @@ def build(path):
             c.alignment = Alignment(horizontal="center", shrink_to_fit=True)
             c.number_format = F_INT if j == 3 else (F_KG if j == 4 else "@")
             c.border = Border(bottom=Side(style="hair", color=CINZA_MED))
-    ws["M34"] = '=IF(COUNTIFS(tblLotes[[Situação]],"Ativo",tblLotes[[ID do lote]],"<>")>12,"Exibindo 12 de "&COUNTIFS(tblLotes[[Situação]],"Ativo",tblLotes[[ID do lote]],"<>")&" lotes ativos – veja todos em CADASTRO DE LOTES","")'
-    ws["M34"].font = font(7, False, CINZA_ESC, True)
-
-    # Primeiros passos
-    section(ws, "B36:Q36", "PRIMEIROS PASSOS", color=VERDE_MED)
-    passos = [
-        "1) CONFIGURAÇÕES: confira áreas, fator do alqueire (4,84 ha), kg por arroba (15) e listas.   "
-        "2) CADASTRO DE LOTES: cadastre os lotes existentes (quantidade inicial = animais que já estão na fazenda).",
-        "3) COMPRAS DE ANIMAIS: compras entram no lote de destino.   4) REBANHO: nascimentos, mortes, transferências, ajustes e mudança de etapa.   "
-        "5) RECEITAS: vendas retiram animais do lote.",
-        "6) PESAGENS: informe quantidade e PESO TOTAL do grupo.   7) DESPESAS / MEDICAMENTOS / ESTOQUE.   "
-        "Colunas douradas são automáticas: não digite nelas. Avisos ⚠ indicam lançamentos a conferir.",
-    ]
-    for i, t in enumerate(passos):
-        ws.merge_cells(f"B{37+i}:Q{37+i}")
-        ws.cell(37 + i, 2, t).font = font(8.5, False, "333333")
-        ws.cell(37 + i, 2).alignment = Alignment(vertical="center", wrap_text=True, indent=1)
-        ws.row_dimensions[37 + i].height = 18
+    ws["M32"] = '=IF(COUNTIFS(tblLotes[[Situação]],"Ativo",tblLotes[[ID do lote]],"<>")>10,"Mostrando 10 de "&COUNTIFS(tblLotes[[Situação]],"Ativo",tblLotes[[ID do lote]],"<>")&" lotes – veja todos em CADASTRO DE LOTES","")'
+    ws["M32"].font = font(7, False, CINZA_ESC, True)
 
     # Gráficos
-    section(ws, "B41:Q41", "GRÁFICOS")
+    section(ws, "B34:Q34", "GRÁFICOS")
     rel = ws_[S_REL]
     hr, m1, m2 = MES
     charts = []
@@ -1672,7 +1725,7 @@ def build(path):
     c6.set_categories(Reference(rel, min_col=2, min_row=m1, max_row=m2))
     style_chart(c6, [DOURADO]); c6.legend = None
     charts.append(c6)
-    pos = ["B42", "J42", "B60", "J60", "B78", "J78"]
+    pos = ["B35", "J35", "B53", "J53", "B71", "J71"]
     for ch, p in zip(charts, pos):
         ch.width, ch.height = 16.2, 8.6
         if ch is not c3 and ch is not c5:
@@ -1731,18 +1784,14 @@ def build(path):
 
     section(ws, "F15:S15", "COMO USAR O SISTEMA – GUIA RÁPIDO")
     guia = [
-        "CADASTRO DE LOTES – um lote por linha, ID único. 'Quantidade inicial' = animais que JÁ ESTÃO na fazenda. Lote formado por compra: quantidade inicial 0 + lançamento em COMPRAS.",
-        "COMPRAS DE ANIMAIS – data, categoria, sexo, quantidade, peso TOTAL, valor e lote de destino. A compra soma automaticamente no lote.",
-        "REBANHO – nascimento (lote dos bezerros), morte, transferência entre lotes (uma linha: lote origem → lote destino), ajustes, saída/entrada diversa e mudança de etapa.",
-        "RECEITAS – 'Venda de animais' exige lote e quantidade e retira os animais do lote. 'Outras receitas' não mexe no rebanho.",
-        "PESAGENS – informe quantidade de animais pesados e PESO TOTAL (kg). Peso médio, arrobas, GMD e evolução são automáticos (aba EVOLUÇÃO DE PESO).",
-        "MEDICAMENTOS – produto, lote, data e duração. O contador atualiza sozinho todo dia. Quantidade utilizada dá baixa no ESTOQUE se o produto estiver cadastrado lá.",
-        "DESPESAS – data, descrição, categoria e valor. Informe lote e/ou etapa para custos por lote e por etapa. Não lance compra de animais aqui.",
-        "ESTOQUE – cadastre o produto (quantidade inicial, unidade, mínimo, validade) e lance entradas/saídas na tabela da direita.",
-        "NOVAS LINHAS – digite na primeira linha vazia de cada tabela. Ao chegar no fim, digite logo abaixo da tabela: o Excel a expande e copia as fórmulas.",
-        "NÃO apague colunas douradas (automáticas) nem colunas ocultas 'Aux'. Para excluir um lançamento, apague o conteúdo das colunas verdes da linha.",
-        "Avisos: ⚠ = conferir; ⛔ = erro grave. Lançamentos 'NÃO contabilizado' não entram em nenhum total até serem corrigidos.",
-        "Fora desta versão (preparado para expansão futura): genética, genealogia, cruzamentos, cadastro individual detalhado e divisões por marcas/siglas.",
+        "1. CADASTRO DE LOTES – cadastre cada lote (quantidade inicial = animais que já estão na fazenda).",
+        "2. COMPRAS DE ANIMAIS – a compra soma no lote de destino. Lote formado só por compra: quantidade inicial 0.",
+        "3. REBANHO – nascimentos, mortes, transferências, ajustes e mudança de etapa.",
+        "4. RECEITAS – 'Venda de animais' retira os animais do lote.",
+        "5. PESAGENS – quantidade de animais + PESO TOTAL. Peso médio, arrobas e GMD são automáticos.",
+        "6. DESPESAS, MEDICAMENTOS E ESTOQUE – lance normalmente; totais e alertas se atualizam sozinhos.",
+        "Novas linhas: digite na primeira linha vazia da tabela. Não apague colunas douradas.",
+        "⚠ = conferir.  ⛔ = erro.  'NÃO contabilizado' = fica fora dos totais até ser corrigido.",
     ]
     for i, t in enumerate(guia):
         r = 16 + i
