@@ -405,7 +405,8 @@ def build(path):
 
     section(ws, "B4:D4", "DADOS DA PROPRIEDADE")
     prop = [
-        ("Nome da propriedade", "GESTÃO BOVINA GARCIA", None, "cfgNome", "Informado pelo proprietário."),
+        ("Nome da propriedade", "GESTÃO BOVINA GARCIA", None, "cfgNome",
+         "Pecuária bovina de corte · cria, recria e engorda · pequena ou média propriedade."),
         ("Área total (alqueires)", 25, F_HA, "cfgAlqTotal", "Informado pelo proprietário."),
         ("Área de pastagem (alqueires)", 22, F_HA, "cfgAlqPast", "Informado pelo proprietário."),
         ("Fator de conversão (hectares por alqueire)", 4.84, "0.0000", "cfgFator",
@@ -434,6 +435,12 @@ def build(path):
         name(nm, f"{q(S_CFG)}!$C${r}")
         r += 1
     add_dv(ws, "C6:C8", "decimal", "0", title="Área / fator", prompt="Informe um número maior ou igual a zero.")
+    ws.merge_cells("B13:D14")
+    ws["B13"] = ("⚠ Áreas iniciais SUJEITAS A CONFIRMAÇÃO: entendido que 25 alqueires são a área total e 22 alqueires a pastagem, "
+                 "em alqueire goiano (4,84 ha). Se estiver diferente, corrija as células amarelas acima.")
+    ws["B13"].font = font(9, True, "7F6000")
+    ws["B13"].fill = fill("FFF2CC")
+    ws["B13"].alignment = Alignment(wrap_text=True, vertical="center")
 
     section(ws, "F4:H4", "PARÂMETROS E ALERTAS")
     params = [
@@ -1064,21 +1071,24 @@ def build(path):
     # =====================================================================
     ws = ws_[S_MED]
     T = "tblMed"
-    blank = 'AND({@Nome do produto}="",{@Lote tratado}="",{@Data da aplicação}="",{@Duração informada (dias)}="")'
-    problema = ('IF(OR({@Nome do produto}="",{@Lote tratado}="",{@Data da aplicação}="",{@Duração informada (dias)}=""),'
-                '"⚠ Incompleto: informe produto, lote, data e duração",'
+    blank = 'AND({@Nome do produto}="",{@Lote ou grupo tratado}="",{@Data da aplicação}="",{@Duração informada (dias)}="")'
+    problema = ('IF(OR({@Lote ou grupo tratado}="",{@Data da aplicação}="",{@Duração informada (dias)}=""),'
+                '"⚠ Incompleto: informe lote ou grupo, data e duração",'
                 'IF(NOT(ISNUMBER({@Data da aplicação})),"⚠ Data inválida",'
-                'IF(COUNTIF(tblLotes[[ID do lote]],{@Lote tratado})=0,"⚠ Lote não cadastrado",'
+                'IF(COUNTIF(tblLotes[[ID do lote]],{@Lote ou grupo tratado})+COUNTIF(cfgCatLista,{@Lote ou grupo tratado})=0,"⚠ Lote ou grupo não cadastrado",'
                 'IF(NOT(ISNUMBER({@Duração informada (dias)})),"⚠ Duração inválida",'
                 'IF(OR({@Duração informada (dias)}<=0,{@Duração informada (dias)}<>INT({@Duração informada (dias)})),"⚠ Duração deve ser inteira e maior que zero",'
                 'IF(AND({@Quantidade de produto utilizada}<>"",NOT(ISNUMBER({@Quantidade de produto utilizada}))),"⚠ Quantidade de produto inválida",""))))))')
-    chave = '{@Nome do produto}&"|"&{@Lote tratado}&"|"&{@Data da aplicação}&"|"&{@Duração informada (dias)}'
+    chave = '{@Nome do produto}&"|"&{@Lote ou grupo tratado}&"|"&{@Data da aplicação}&"|"&{@Duração informada (dias)}'
     okm = '{@Aux conta}<>1'
     cols = [
         {"n": "Nome do produto", "t": "req", "w": 24, "dv": ("list", "=lstProdutos"), "dvstyle": "warning",
-         "tip": "Escolha um produto do ESTOQUE (para dar baixa automática) ou digite outro nome."},
-        {"n": "Lote tratado", "t": "req", "w": 13, "dv": ("list", "=lstLotes")},
-        {"n": "Data da aplicação", "t": "req", "w": 12, "fmt": F_DATA, "dv": ("date", None)},
+         "tip": "Escolha um produto do ESTOQUE (para dar baixa automática), digite outro nome ou escreva Não informado."},
+        {"n": "Princípio ativo", "t": "opt", "w": 18, "tip": "Opcional. Deixe Não informado se não souber."},
+        {"n": "Lote ou grupo tratado", "t": "req", "w": 16, "dv": ("list", "=lstLotes"), "dvstyle": "warning",
+         "tip": "Escolha o lote ou digite uma categoria de CONFIGURAÇÕES (ex.: Novilhas) quando o tratamento foi informado por grupo."},
+        {"n": "Data da aplicação", "t": "req", "w": 12, "fmt": F_DATA, "dv": ("date", None),
+         "tip": "Pode ser alterada a qualquer momento (ex.: data aproximada). Os contadores se recalculam sozinhos."},
         {"n": "Duração informada (dias)", "t": "req", "w": 11, "fmt": F_INT, "dv": ("whole_gt0", None),
          "tip": "Duração do período informada (bula / orientação do veterinário). O sistema apenas acompanha a contagem."},
         {"n": "Data prevista de término", "t": "calc", "w": 12, "fmt": F_DATA, "al": "center",

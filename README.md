@@ -33,6 +33,8 @@ O arquivo é entregue **sem dados fictícios**: só os parâmetros da propriedad
 
 ```bash
 python3 gerador/gerar_planilha.py GESTAO_BOVINA_GARCIA.xlsx
+# lança os dados reais informados pelo proprietário (tratamento das novilhas):
+python3 gerador/preencher_dados_iniciais.py GESTAO_BOVINA_GARCIA.xlsx
 # teste: preenche uma CÓPIA com dados de teste, recalcula no LibreOffice e confere 82 resultados
 python3 gerador/testar_planilha.py GESTAO_BOVINA_GARCIA.xlsx /tmp/teste.xlsx caminho/para/recalc.py
 ```

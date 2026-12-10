@@ -69,10 +69,10 @@ put("tblDesp", [
     {"Data": D(2026,12,2), "Descrição": "Errado", "Categoria": "Outros", "Valor": 0},
 ])
 put("tblMed", [
-    {"Nome do produto": "Ivermectina", "Lote tratado": "L04", "Data da aplicação": D(2026,12,8), "Duração informada (dias)": 5, "Quantidade de produto utilizada": 50},
-    {"Nome do produto": "Vermífugo", "Lote tratado": "L01", "Data da aplicação": D(2026,11,1), "Duração informada (dias)": 10},
-    {"Nome do produto": "Produto X", "Lote tratado": "L03", "Data da aplicação": D(2026,12,5), "Duração informada (dias)": 30},
-    {"Nome do produto": "Produto Y", "Lote tratado": "L02", "Data da aplicação": D(2026,12,20), "Duração informada (dias)": 3},
+    {"Nome do produto": "Ivermectina", "Lote ou grupo tratado": "L04", "Data da aplicação": D(2026,12,8), "Duração informada (dias)": 5, "Quantidade de produto utilizada": 50},
+    {"Nome do produto": "Vermífugo", "Lote ou grupo tratado": "L01", "Data da aplicação": D(2026,11,1), "Duração informada (dias)": 10},
+    {"Nome do produto": "Produto X", "Lote ou grupo tratado": "L03", "Data da aplicação": D(2026,12,5), "Duração informada (dias)": 30},
+    {"Nome do produto": "Produto Y", "Lote ou grupo tratado": "L02", "Data da aplicação": D(2026,12,20), "Duração informada (dias)": 3},
 ])
 put("tblEst", [
     {"Produto": "Ivermectina", "Categoria": "Medicamentos", "Quantidade inicial": 500, "Unidade": "mL", "Data de validade": D(2027,12,31), "Estoque mínimo": 100},

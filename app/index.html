@@ -375,7 +375,8 @@ const F = {
     {k: 'peso', l: 'Peso TOTAL (kg)', ty: 'num', req: 1, h: 'Some o peso de todos os animais pesados. O peso médio é calculado.'},
     {k: 'categoria', l: 'Categoria (opcional)', o: () => S.cfg.categorias}, {k: 'obs', l: 'Observações', ty: 'area'}]},
   med: {t: 'Tratamento', f: [
-    {k: 'produto', l: 'Produto', req: 1, dl: () => S.est.map(e => e.produto)}, {k: 'lote', l: 'Lote tratado', req: 1, o: lotIds},
+    {k: 'produto', l: 'Produto', dl: () => S.est.map(e => e.produto), h: 'Se não souber, deixe em branco.'}, {k: 'principio', l: 'Princípio ativo'},
+    {k: 'lote', l: 'Lote ou grupo tratado', req: 1, o: () => [...lotIds(), ...S.cfg.categorias.filter(c => !lotIds().includes(c))], h: 'Escolha o lote ou, se o tratamento foi por grupo, a categoria (ex.: Novilhas).'},
     {k: 'data', l: 'Data da aplicação', ty: 'date', req: 1, d: hoje}, {k: 'dur', l: 'Duração informada (dias)', ty: 'int', req: 1},
     {k: 'resp', l: 'Responsável'}, {k: 'animais', l: 'Animais tratados', ty: 'int'},
     {k: 'qtdProd', l: 'Quantidade de produto usada', ty: 'num', h: 'Se o produto estiver no Estoque, a quantidade sai do estoque automaticamente.'},
@@ -501,7 +502,7 @@ const CARD = {
   mov: m => [m.tipo, fD(m.data), `${esc(m.lote)}${m.destino ? ' → ' + esc(m.destino) : ''}${m.etapa ? ' → ' + esc(m.etapa) : ''}`, m.qtd ? `Quantidade: <b>${fN(m.qtd)}</b>` : ''],
   compras: c => [c.lote + ' · ' + fN(c.qtd) + ' animais', fD(c.data), `${esc(c.categoria)} · ${esc(c.sexo)}${c.origem ? ' · ' + esc(c.origem) : ''}`, `<span>Total: <b>${fR(c.valor)}</b></span><span>Por animal: <b>${fR(c.valor / c.qtd)}</b></span>${c.peso ? `<span>Peso médio: <b>${fN(c.peso / c.qtd, 1)} kg</b></span><span>Por arroba: <b>${fR(c.valor / (c.peso / S.cfg.kgArroba))}</b></span>` : ''}`],
   pes: p => [p.lote + (p.animal ? ' · ' + p.animal : ''), fD(p.data), `${esc(p.tipo)} · ${fN(p.qtd)} animal(is)`, `<span>Peso total: <b>${fN(p.peso, 1)} kg</b></span><span>Médio: <b>${fN(p.peso / p.qtd, 1)} kg</b></span>`],
-  med: m => { const t = tratStatus(m); return [m.produto, chips([[t.st === 'Termina em breve' ? 'w' : t.st === 'Concluído' ? 'gd' : '', t.st]]), `Lote ${esc(m.lote)} · início ${fD(m.data)} · ${fN(m.dur)} dias`, `<span>Passaram: <b>${t.dec} dias</b></span><span>Faltam: <b>${t.rest} dias</b></span><span><b>${fN(t.pct * 100, 0)}%</b> do período</span>`]; },
+  med: m => { const t = tratStatus(m); return [m.produto || 'Produto não informado', chips([[t.st === 'Termina em breve' ? 'w' : t.st === 'Concluído' ? 'gd' : '', t.st]]), `${lotIds().includes(m.lote) ? 'Lote' : 'Grupo'} ${esc(m.lote)} · início ${fD(m.data)} · ${fN(m.dur)} dias`, `<span>Passaram: <b>${t.dec} dias</b></span><span>Faltam: <b>${t.rest} dias</b></span><span><b>${fN(t.pct * 100, 0)}%</b> do período</span>`]; },
   desp: d => [d.desc, fR(d.valor), `${fD(d.data)} · ${esc(d.categoria)}${d.lote ? ' · lote ' + esc(d.lote) : ''}${d.etapa ? ' · ' + esc(d.etapa) : ''}`, ''],
   rec: r => [r.desc, fR(r.valor), `${fD(r.data)} · ${esc(r.tipo)}${r.lote ? ' · lote ' + esc(r.lote) : ''}`, r.qtd ? `<span>Animais: <b>${fN(r.qtd)}</b></span><span>Por animal: <b>${fR(r.valor / r.qtd)}</b></span>${r.peso ? `<span>Por arroba: <b>${fR(r.valor / (r.peso / S.cfg.kgArroba))}</b></span>` : ''}` : ''],
   movest: m => [m.produto, m.tipo, fD(m.data), `Quantidade: <b>${fN(m.qtd, 2)}</b>`],
