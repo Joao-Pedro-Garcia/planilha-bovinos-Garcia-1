@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestão Bovina Garcia</title>
+<meta name="claude:search" content="Aplicativo de gestão de pecuária bovina de corte, feito para usar no celular. Cadastra lotes, compras, vendas, nascimentos, mortes, transferências, pesagens, tratamentos, despesas, receitas e estoque, e mostra um painel com cartões grandes, alertas e gráficos. Calcula quantidade por lote, peso médio, arrobas, ganho médio diário (GMD), taxa de lotação e resultado financeiro. Parecido com um sistema de gestão de fazenda ou uma planilha de controle de gado.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro e direto, como um caderno de campo bem organizado; nada sobra.
+   IDEA: a caderneta de gado do peão — cartões grandes, números grandes, um toque para lançar.
+   PICTURE: o próprio painel do rebanho (cartões e barras) logo no topo.
+   COLOUR and TYPE: verde-pasto escuro dominante, branco, dourado do capim seco como acento; Barlow.
+   LAYOUT: uma coluna no celular, duas/quatro em telas largas; barra de navegação fixa embaixo. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f2,#0f1a14);--card:light-dark(#ffffff,#18261e);--ink:light-dark(#14231a,#eef3ee);
+--muted:light-dark(#4a5a50,#b5c4ba);--line:light-dark(#dfe6df,#2a3b31);--g:#1b4332;--g2:light-dark(#2d6a4f,#74c69d);
+--soft:light-dark(#e6f2ea,#1f3328);--gold:#a47e3b;--gold2:light-dark(#f5ebd7,#3a2f1c);--warn:light-dark(#b45309,#fbbf24);
+--warnbg:light-dark(#fff3e0,#3a2a12);--bad:light-dark(#b91c1c,#f87171);--badbg:light-dark(#fde8e8,#3b1717)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+header{background:var(--g);color:#fff;padding:18px max(4vw,16px) 16px;border-bottom:4px solid var(--gold)}
+header h1{margin:0;font-size:28px;line-height:1.05;font-weight:700;letter-spacing:.2px}
+header p{margin:4px 0 0;font-size:16px;color:#d8e8dc}
+main{max-width:1100px;margin:0 auto;padding:16px max(3vw,12px)}
+h2{font-size:24px;margin:22px 0 10px;line-height:1.1}
+h3{font-size:20px;margin:18px 0 8px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:760px){.grid.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi .l{font-size:16px;color:var(--muted);font-weight:600}
+.kpi .v{font-size:clamp(25px,7.2vw,34px);font-weight:700;line-height:1.1;margin-top:4px;color:var(--g2);overflow-wrap:anywhere}
+.kpi .v.txt{font-size:20px;white-space:normal}
+.kpi .s{font-size:15px;color:var(--muted);margin-top:4px}
+.neg{color:var(--bad)!important}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:24px 0 10px}
+.sec h2{margin:0}
+.btn{appearance:none;border:0;border-radius:12px;background:var(--g);color:#fff;font:600 18px Barlow,sans-serif;min-height:48px;padding:10px 18px;cursor:pointer}
+.btn.alt{background:var(--soft);color:var(--ink)}.btn.bad{background:var(--badbg);color:var(--bad)}.btn.gold{background:var(--gold);color:#fff}
+.btn.full{width:100%}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.item:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.list{display:grid;gap:10px}
+.item{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}
+.item .t{font-size:20px;font-weight:700;display:flex;justify-content:space-between;gap:10px}
+.item .m{color:var(--muted);font-size:16px;margin-top:2px}
+.item .n{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:17px}
+.item .n b{font-weight:700}
+.chip{display:inline-block;font-size:15px;font-weight:600;border-radius:999px;padding:3px 10px;background:var(--soft);color:var(--g2);white-space:nowrap}
+.chip.w{background:var(--warnbg);color:var(--warn)}.chip.b{background:var(--badbg);color:var(--bad)}.chip.gd{background:var(--gold2);color:var(--gold)}
+.alert{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:var(--warnbg);color:var(--warn);font-weight:600;margin-bottom:8px;font-size:17px}
+.alert.ok{background:var(--soft);color:var(--g2)}
+.bars .r{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0;font-size:17px}
+.bars .tr{background:var(--soft);border-radius:6px;height:18px;overflow:hidden}.bars .f{height:100%;background:var(--g2);border-radius:6px}
+.bars .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cols{display:flex;align-items:flex-end;gap:4px;height:170px;padding-top:22px}
+.cols .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.cols .b{width:100%;max-width:34px;border-radius:5px 5px 0 0;background:var(--g2);min-height:2px}
+.cols .b.g{background:var(--gold)}.cols .b.r{background:var(--bad)}
+.cols .x{font-size:13px;color:var(--muted)}.cols .y{font-size:13px;font-weight:600;white-space:nowrap}
+.pair{display:flex;gap:2px;width:100%;justify-content:center;align-items:flex-end;height:100%}
+.legend{display:flex;gap:14px;font-size:15px;color:var(--muted);margin-top:8px;flex-wrap:wrap}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{appearance:none;border:0;background:none;color:var(--muted);font:600 14px Barlow,sans-serif;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;cursor:pointer;border-radius:10px}
+nav button svg{width:26px;height:26px}
+nav button.on{color:var(--g2);background:var(--soft)}
+nav button.plus span.p{background:var(--gold);color:#fff;border-radius:50%;width:40px;height:40px;display:grid;place-items:center;font-size:30px;line-height:1}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:10;display:none}
+.ov.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:18px max(4vw,16px) 28px;z-index:11;display:none;max-width:720px;margin:0 auto}
+.sheet.on{display:block}
+.sheet h2{margin-top:0}
+label.f{display:block;margin:12px 0}
+label.f>span{display:block;font-weight:600;font-size:17px;margin-bottom:4px}
+label.f>span em{color:var(--bad);font-style:normal}
+label.f small{display:block;color:var(--muted);font-size:15px;margin-top:3px}
+input,select,textarea{width:100%;font:18px Barlow,sans-serif;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);min-height:50px}
+textarea{min-height:110px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row .btn{flex:1 1 140px}
+.err{background:var(--badbg);color:var(--bad);padding:12px;border-radius:10px;font-weight:600;margin-top:12px}
+.wrn{background:var(--warnbg);color:var(--warn);padding:12px;border-radius:10px;font-weight:600;margin-top:12px}
+.prev{background:var(--soft);padding:12px;border-radius:10px;font-weight:600;margin-top:8px;font-size:18px}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.menu button{min-height:84px;font-size:19px;text-align:left;padding:14px 16px}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.seg button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;font:600 17px Barlow,sans-serif;min-height:44px;padding:8px 16px;cursor:pointer}
+.seg button.on{background:var(--g);color:#fff;border-color:var(--g)}
+table{border-collapse:collapse;width:100%;font-size:16px;background:var(--card)}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{background:var(--soft);font-weight:700}
+.scroll{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+.banner{background:var(--warnbg);color:var(--warn);padding:12px 16px;font-weight:600;font-size:17px}
+.empty{text-align:center;padding:28px 16px}
+.empty p{color:var(--muted);font-size:18px}
+.note{color:var(--muted);font-size:15px}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--g);color:#fff;padding:12px 20px;border-radius:12px;font-weight:600;z-index:20;display:none}
+.toast.on{display:block}
+.search{margin:4px 0 12px}
+@media(prefers-reduced-motion:no-preference){.sheet.on{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+</style>
+</head>
+<body>
+<header><h1 id="hNome">GESTÃO BOVINA GARCIA</h1><p id="hData">Carregando seus dados…</p></header>
+<div id="banner"></div>
+<main id="view"><div class="empty"><p>Carregando…</p></div></main>
+<nav id="nav">
+  <button data-v="painel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Painel</button>
+  <button data-v="lotes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Lotes</button>
+  <button data-v="lancar" class="plus"><span class="p">+</span>Lançar</button>
+  <button data-v="pesagens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h16M6 20V9l6-5 6 5v11"/><path d="M10 14h4"/></svg>Pesagens</button>
+  <button data-v="mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>Mais</button>
+</nav>
+<div class="ov" id="ov"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const fN = (n, d = 0) => Number(n).toLocaleString('pt-BR', {minimumFractionDigits: d, maximumFractionDigits: d});
+const fR = n => 'R$ ' + fN(n, 2);
+const pad = n => String(n).padStart(2, '0');
+const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const dn = s => { if (!s) return NaN; const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const fD = s => s ? s.split('-').reverse().join('/') : '';
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const INS = 'Dados insuficientes';
+
+const DEF = {nome: 'GESTÃO BOVINA GARCIA', alqTotal: 25, alqPast: 22, fator: 4.84, kgArroba: 15, pesoUA: 450,
+  avisoTrat: 3, avisoVenc: 30, diasSemPes: 90, pesoMin: 20, pesoMax: 1500,
+  categorias: ['Bezerros','Bezerras','Garrotes','Novilhas','Vacas','Touros','Bois em engorda'],
+  matrizes: ['Vacas'], bezerros: ['Bezerros','Bezerras'],
+  finalidades: ['Cria','Recria','Engorda','Reprodução','Venda','Outra'],
+  catDesp: ['Alimentação','Medicamentos','Vacinas','Mão de obra','Frete','Combustível','Manutenção','Pastagem','Reprodução','Outros'],
+  pagamentos: ['Dinheiro','PIX','Cartão de débito','Cartão de crédito','Boleto','Transferência bancária','Cheque','A prazo'],
+  catEst: ['Medicamentos','Vacinas','Sal mineral','Ração','Suplementos','Sementes','Fertilizantes','Combustível','Outros'],
+  unidades: ['kg','g','L','mL','dose','frasco','saco','unidade','t']};
+const SEXOS = ['Macho','Fêmea','Misto'], ETAPAS = ['Cria','Recria','Engorda'];
+const TIPOS_MOV = {'Nascimento':'E','Entrada diversa':'E','Ajuste de inventário (+)':'E','Morte':'S','Saída diversa':'S','Ajuste de inventário (-)':'S','Transferência entre lotes':'T','Mudança de etapa':'X'};
+const LISTS = ['lotes','mov','compras','pes','med','desp','rec','est','movest'];
+const S = {cfg: {...DEF}}; LISTS.forEach(n => S[n] = []);
+let db = null, base = null, loaded = new Set(), online = false;
+let view = 'painel', param = null;
+try { const v = sessionStorage.getItem('gbg-view'); if (v) view = v; } catch (e) {}
+
+/* ---------------- cálculos ---------------- */
+function calc() {
+  const C = S.cfg, T = dn(hoje()), L = {};
+  S.lotes.forEach(l => L[l.id] = {...l, compras: 0, entradas: 0, vendas: 0, mortes: 0, saidas: 0, valorCompra: 0, desp: 0, etapaAtual: l.etapa, etD: -1, evol: []});
+  S.compras.forEach(c => { const x = L[c.lote]; if (x) { x.compras += num(c.qtd); x.valorCompra += num(c.valor); } });
+  S.mov.forEach(m => {
+    const x = L[m.lote]; if (!x) return; const q = num(m.qtd), e = TIPOS_MOV[m.tipo];
+    if (e === 'E') x.entradas += q;
+    else if (e === 'S') { if (m.tipo === 'Morte') x.mortes += q; else x.saidas += q; }
+    else if (e === 'T') { x.saidas += q; if (L[m.destino]) L[m.destino].entradas += q; }
+    else if (e === 'X' && dn(m.data) >= x.etD) { x.etD = dn(m.data); x.etapaAtual = m.etapa; }
+  });
+  S.rec.forEach(r => { if (r.tipo === 'Venda de animais' && L[r.lote]) L[r.lote].vendas += num(r.qtd); });
+  S.desp.forEach(d => { if (L[d.lote]) L[d.lote].desp += num(d.valor); });
+  const g = {};
+  S.pes.forEach(p => { if (!L[p.lote]) return; const k = p.lote + '|' + p.data;
+    const o = g[k] || (g[k] = {lote: p.lote, data: p.data, qtd: 0, total: 0, tipos: new Set()});
+    o.qtd += num(p.qtd); o.total += num(p.peso); o.tipos.add(p.tipo); });
+  Object.values(g).forEach(o => { o.pm = o.qtd ? o.total / o.qtd : 0; L[o.lote].evol.push(o); });
+  const out = Object.values(L);
+  out.forEach(x => {
+    x.qtd = num(x.qi) + x.compras + x.entradas - x.vendas - x.mortes - x.saidas;
+    x.evol.sort((a, b) => dn(a.data) - dn(b.data));
+    x.evol.forEach((e, i) => { const p = x.evol[i - 1];
+      if (p) { e.ant = p.pm; e.dif = e.pm - p.pm; e.dias = dn(e.data) - dn(p.data); e.gmd = e.dias > 0 ? e.dif / e.dias : null; e.pct = p.pm ? e.dif / p.pm : null; e.qtdMudou = p.qtd !== e.qtd; } });
+    const ul = x.evol[x.evol.length - 1], pr = x.evol[0];
+    x.ult = ul || null; x.pm = ul ? ul.pm : null;
+    x.pt = x.pm != null ? x.pm * Math.max(0, x.qtd) : null;
+    x.arr = x.pt != null ? x.pt / C.kgArroba : null;
+    x.gmd = ul && ul.gmd != null ? ul.gmd : null;
+    x.gmdAc = ul && pr && ul !== pr ? (ul.pm - pr.pm) / (dn(ul.data) - dn(pr.data)) : null;
+    x.arrProd = x.gmdAc != null ? (ul.pm - pr.pm) * Math.max(0, x.qtd) / C.kgArroba : null;
+    x.custoAnimal = x.qtd > 0 ? x.desp / x.qtd : null;
+    x.custoArroba = x.arrProd > 0 ? x.desp / x.arrProd : null;
+    const a = [];
+    if (x.qtd < 0) a.push(['b', 'Saldo negativo']);
+    if (num(x.qi) > 0 && S.compras.some(c => c.lote === x.id && c.data === x.entrada)) a.push(['w', 'Possível contagem dupla']);
+    if (x.situacao === 'Ativo' && x.qtd === 0) a.push(['w', 'Ativo sem animais']);
+    if (x.situacao === 'Encerrado' && x.qtd > 0) a.push(['w', 'Encerrado com animais']);
+    x.pesPend = x.situacao === 'Ativo' && x.qtd > 0 && (!ul || T - dn(ul.data) > C.diasSemPes);
+    if (x.pesPend) a.push(['w', ul ? 'Pesagem desatualizada' : 'Sem pesagem']);
+    x.alertas = a;
+  });
+  return out;
+}
+function tratStatus(m) {
+  const T = dn(hoje()), i = dn(m.data), d = num(m.dur), f = i + d;
+  const dec = Math.max(0, Math.min(T - i, d)), rest = Math.max(0, f - Math.max(T, i));
+  let st = T < i ? 'Agendado' : T >= f ? 'Concluído' : rest <= S.cfg.avisoTrat ? 'Termina em breve' : 'Em andamento';
+  return {dec, rest, pct: d ? dec / d : 0, fim: f, st};
+}
+function estoque() {
+  const T = dn(hoje());
+  return S.est.map(e => {
+    let ent = 0, sai = 0;
+    S.movest.forEach(m => { if (m.produto === e.produto) { if (m.tipo === 'Entrada') ent += num(m.qtd); else sai += num(m.qtd); } });
+    S.med.forEach(m => { if (m.produto === e.produto) sai += num(m.qtdProd); });
+    const saldo = num(e.qi) + ent - sai, a = [];
+    if (e.validade && dn(e.validade) < T) a.push(['b', 'Vencido']);
+    else if (e.validade && dn(e.validade) - T <= S.cfg.avisoVenc) a.push(['w', 'Vence em ' + (dn(e.validade) - T) + ' dia(s)']);
+    if (saldo < 0) a.push(['b', 'Saldo negativo']);
+    else if (e.minimo !== '' && e.minimo != null && saldo <= num(e.minimo)) a.push(['w', 'Estoque baixo']);
+    return {...e, ent, sai, saldo, alertas: a};
+  });
+}
+function meses() {
+  const d = new Date(), out = [];
+  for (let i = 11; i >= 0; i--) {
+    const y = d.getFullYear(), m = d.getMonth() - i, ini = Date.UTC(y, m, 1) / 864e5, fim = Date.UTC(y, m + 1, 0) / 864e5;
+    const md = new Date(Date.UTC(y, m, 1));
+    const em = (s) => { const x = dn(s); return x >= ini && x <= fim; }, ate = s => dn(s) <= fim;
+    let reb = 0;
+    S.lotes.forEach(l => { if (ate(l.entrada)) reb += num(l.qi); });
+    S.compras.forEach(c => { if (ate(c.data)) reb += num(c.qtd); });
+    S.mov.forEach(v => { if (ate(v.data)) { const e = TIPOS_MOV[v.tipo]; if (e === 'E') reb += num(v.qtd); if (e === 'S') reb -= num(v.qtd); } });
+    S.rec.forEach(r => { if (r.tipo === 'Venda de animais' && ate(r.data)) reb -= num(r.qtd); });
+    const sum = (arr, f, cond) => arr.reduce((s, x) => s + (cond(x) ? num(x[f]) : 0), 0);
+    const pq = sum(S.pes, 'qtd', p => em(p.data)), pt = sum(S.pes, 'peso', p => em(p.data));
+    out.push({rot: MES[md.getUTCMonth()] + '/' + String(md.getUTCFullYear()).slice(2), reb,
+      nasc: sum(S.mov, 'qtd', v => v.tipo === 'Nascimento' && em(v.data)), mortes: sum(S.mov, 'qtd', v => v.tipo === 'Morte' && em(v.data)),
+      compras: sum(S.compras, 'valor', c => em(c.data)), rec: sum(S.rec, 'valor', r => em(r.data)), desp: sum(S.desp, 'valor', x => em(x.data)),
+      peso: pq ? pt / pq : null});
+  }
+  return out;
+}
+
+/* ---------------- componentes ---------------- */
+const UN = [[' kg/dia', 'kg/dia'], [' kg', 'kg'], [' @', '@'], [' ha', 'ha']];
+const kpi = (l, v, s = '', cls = '') => { v = String(v);
+  if (v.startsWith('R$ ')) { v = v.slice(3); l += ' (R$)'; } else for (const [x, u] of UN) if (v.endsWith(x)) { v = v.slice(0, -x.length); l += ' (' + u + ')'; break; }
+  return kpi0(l, v, s, cls); };
+const kpi0 = (l, v, s = '', cls = '') => `<div class="card kpi"><div class="l">${esc(l)}</div><div class="v ${cls}">${esc(v)}</div>${s ? `<div class="s">${esc(s)}</div>` : ''}</div>`;
+const chips = a => a.map(([t, x]) => `<span class="chip ${t}">${esc(x)}</span>`).join(' ');
+function bars(rows, fmt = v => fN(v)) {
+  const mx = Math.max(1, ...rows.map(r => r.v));
+  return `<div class="bars">${rows.map(r => `<div class="r"><span>${esc(r.l)}</span><div class="tr"><div class="f" style="width:${(r.v / mx * 100).toFixed(1)}%"></div></div><b>${esc(fmt(r.v))}</b></div>`).join('')}</div>`;
+}
+function colChart(ms, key, cls = '', fmt = v => fN(v)) {
+  const vals = ms.map(m => m[key] || 0), mx = Math.max(1, ...vals);
+  return `<div class="cols">${ms.map((m, i) => `<div class="c">${vals[i] ? `<span class="y">${esc(fmt(vals[i]))}</span>` : ''}<div class="b ${cls}" style="height:${(vals[i] / mx * 100).toFixed(1)}%"></div><span class="x">${esc(m.rot.slice(0, 3))}</span></div>`).join('')}</div>`;
+}
+function pairChart(ms) {
+  const mx = Math.max(1, ...ms.map(m => Math.max(m.rec, m.desp + m.compras)));
+  return `<div class="cols">${ms.map(m => `<div class="c"><div class="pair"><div class="b" style="height:${(m.rec / mx * 100).toFixed(1)}%"></div><div class="b r" style="height:${((m.desp + m.compras) / mx * 100).toFixed(1)}%"></div></div><span class="x">${esc(m.rot.slice(0, 3))}</span></div>`).join('')}</div><div class="legend"><span><i style="background:var(--g2)"></i>Receitas</span><span><i style="background:var(--bad)"></i>Despesas + compras</span></div>`;
+}
+const opts = (arr, v, vazio = 'Escolha…') => `<option value="">${vazio}</option>` + arr.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+
+/* ---------------- telas ---------------- */
+function vPainel() {
+  const C = S.cfg, ls = calc(), tot = ls.reduce((s, x) => s + x.qtd, 0);
+  if (!S.lotes.length) return `<div class="card empty"><h2>Bem-vindo!</h2><p>Comece cadastrando o primeiro lote de animais.<br>Depois lance compras, pesagens e despesas pelo botão <b>+ Lançar</b>.</p><button class="btn gold" data-new="lotes">Cadastrar primeiro lote</button></div>${areaCards(C, 0, 0, 0)}`;
+  const sx = s => ls.filter(x => x.sexo === s).reduce((a, x) => a + x.qtd, 0);
+  const pes = ls.filter(x => x.pm != null).reduce((a, x) => a + Math.max(0, x.qtd), 0), ptot = ls.reduce((a, x) => a + (x.pt || 0), 0);
+  const comp = S.compras.reduce((a, x) => a + num(x.valor), 0), desp = S.desp.reduce((a, x) => a + num(x.valor), 0), rec = S.rec.reduce((a, x) => a + num(x.valor), 0);
+  const res = rec - desp - comp, mist = sx('Misto');
+  const ms = meses();
+  let h = `<h2>Rebanho</h2><div class="grid g4">${kpi('Total de animais', fN(tot), mist ? mist + ' em lotes mistos' : ls.filter(x => x.situacao === 'Ativo').length + ' lote(s) ativo(s)')}${kpi('Machos', fN(sx('Macho')))}${kpi('Fêmeas', fN(sx('Fêmea')))}${pes ? kpi('Peso médio', fN(ptot / pes, 1) + ' kg', pes + ' de ' + tot + ' com pesagem') : kpi('Peso médio', INS, 'nenhum lote pesado', 'txt')}</div>`;
+  h += areaCards(C, tot, pes, ptot);
+  h += `<h2>Financeiro</h2><div class="grid g4">${kpi('Compras de animais', fR(comp))}${kpi('Despesas', fR(desp))}${kpi('Receitas', fR(rec))}${kpi('Resultado', fR(res), 'receitas − despesas − compras', res < 0 ? 'neg' : '')}</div>`;
+  const al = alertas(ls), tr = S.med.filter(m => ['Em andamento', 'Termina em breve'].includes(tratStatus(m).st)).length;
+  h += `<h2>Alertas</h2><div class="alert ok"><span>Tratamentos em andamento</span><span>${tr}</span></div>` + (al.length ? al.map(a => `<button class="alert item" data-go="${a[2]}" style="border:0"><span>${esc(a[0])}</span><span>${a[1]}</span></button>`).join('') : `<div class="alert ok"><span>Nenhum alerta no momento</span><span>✔</span></div>`);
+  const porCat = C.categorias.map(c => ({l: c, v: ls.filter(x => x.categoria === c).reduce((a, x) => a + Math.max(0, x.qtd), 0)})).filter(r => r.v > 0);
+  h += `<div class="cols2"><div><h2>Animais por categoria</h2><div class="card">${porCat.length ? bars(porCat) : '<p class="note">Sem animais.</p>'}</div></div>`;
+  const at = ls.filter(x => x.situacao === 'Ativo');
+  h += `<div><h2>Animais por lote</h2><div class="card">${at.length ? bars(at.map(x => ({l: x.id + ' · ' + x.categoria, v: Math.max(0, x.qtd)}))) : '<p class="note">Sem lotes ativos.</p>'}</div></div></div>`;
+  h += `<h2>Evolução do rebanho</h2><div class="card">${colChart(ms, 'reb')}<p class="note">Animais no fim de cada mês (últimos 12 meses).</p></div>`;
+  h += `<div class="cols2"><div><h2>Peso médio nas pesagens</h2><div class="card">${colChart(ms, 'peso', 'g', v => fN(v))}<p class="note">Média (kg) das pesagens feitas em cada mês.</p></div></div>`;
+  h += `<div><h2>Compras por mês</h2><div class="card">${colChart(ms, 'compras', 'g', v => fN(v / 1000, 0) + 'mil')}<p class="note">Valor das compras de animais.</p></div></div></div>`;
+  h += `<h2>Receitas e despesas</h2><div class="card">${pairChart(ms)}</div>`;
+  const dc = C.catDesp.map(c => ({l: c, v: S.desp.filter(d => d.categoria === c).reduce((a, d) => a + num(d.valor), 0)})).filter(r => r.v > 0);
+  h += `<h2>Despesas por categoria</h2><div class="card">${dc.length ? bars(dc, fR) : '<p class="note">Nenhuma despesa lançada.</p>'}</div>`;
+  return h;
+}
+function areaCards(C, tot, pes, ptot) {
+  const ha = C.alqPast * C.fator, haT = C.alqTotal * C.fator;
+  const lot = tot > 0 && ha > 0 && pes >= tot ? fN(ptot / C.pesoUA / ha, 2) : INS;
+  return `<h2>Peso e área</h2><div class="grid g4">${tot && pes ? kpi('Peso total', fN(ptot, 0) + ' kg') : kpi('Peso total', INS, '', 'txt')}${tot && pes ? kpi('Arrobas', fN(ptot / C.kgArroba, 1) + ' @', 'arroba de ' + C.kgArroba + ' kg') : kpi('Arrobas', INS, '', 'txt')}${kpi('Pastagem', fN(ha, 2) + ' ha', 'total ' + fN(haT, 2) + ' ha · restante ' + fN(haT - ha, 2) + ' ha')}${kpi('Lotação (UA/ha)', lot, tot && ha ? fN(tot / ha, 2) + ' animais/ha · ' + fN(ha / tot, 2) + ' ha/animal' : '', lot === INS ? 'txt' : '')}</div>`;
+}
+function alertas(ls) {
+  const a = [], est = estoque(), n = (t, c, go) => { if (c) a.push([t, c, go]); };
+  n('Tratamentos terminando', S.med.filter(m => tratStatus(m).st === 'Termina em breve').length, 'med');
+  n('Estoque baixo', est.filter(e => e.alertas.some(x => x[1] === 'Estoque baixo')).length, 'est');
+  n('Produtos vencidos', est.filter(e => e.alertas.some(x => x[1] === 'Vencido')).length, 'est');
+  n('Produtos perto do vencimento', est.filter(e => e.alertas.some(x => x[1].startsWith('Vence'))).length, 'est');
+  n('Lotes com saldo negativo', ls.filter(x => x.qtd < 0).length, 'lotes');
+  n('Lotes sem pesagem recente', ls.filter(x => x.pesPend).length, 'lotes');
+  n('Lotes com possível contagem dupla', ls.filter(x => x.alertas.some(y => y[1].startsWith('Possível'))).length, 'lotes');
+  n('Situação de lote incoerente', ls.filter(x => x.alertas.some(y => /Ativo sem|Encerrado com/.test(y[1]))).length, 'lotes');
+  return a;
+}
+function loteCard(x) {
+  return `<button class="item" data-lote="${esc(x.id)}"><div class="t"><span>${esc(x.id)}</span><span>${fN(x.qtd)} animais</span></div>
+  <div class="m">${esc(x.categoria)} · ${esc(x.sexo)} · <span class="chip">${esc(x.etapaAtual)}</span> ${x.situacao === 'Encerrado' ? '<span class="chip gd">Encerrado</span>' : ''}</div>
+  <div class="n"><span>Peso médio: <b>${x.pm != null ? fN(x.pm, 1) + ' kg' : 'sem pesagem'}</b></span><span>GMD: <b>${x.gmd != null ? fN(x.gmd, 3) + ' kg/dia' : '—'}</b></span></div>
+  ${x.alertas.length ? `<div class="n">${chips(x.alertas)}</div>` : ''}</button>`;
+}
+function vLotes() {
+  const f = param || 'Ativos', ls = calc();
+  const sel = ls.filter(x => f === 'Todos' ? true : f === 'Encerrados' ? x.situacao === 'Encerrado' : f === 'Ativos' ? x.situacao === 'Ativo' : x.etapaAtual === f && x.situacao === 'Ativo');
+  return `<div class="sec"><h2>Lotes</h2><button class="btn gold" data-new="lotes">+ Novo lote</button></div>
+  <div class="seg">${['Ativos', 'Cria', 'Recria', 'Engorda', 'Encerrados', 'Todos'].map(s => `<button data-f="${s}" class="${s === f ? 'on' : ''}">${s}</button>`).join('')}</div>
+  <div class="list">${sel.length ? sel.map(loteCard).join('') : '<div class="card empty"><p>Nenhum lote aqui.</p></div>'}</div>`;
+}
+function vLote(id) {
+  const x = calc().find(l => l.id === id);
+  if (!x) return '<div class="card empty"><p>Lote não encontrado.</p></div>';
+  const g = (l, v) => kpi(l, v, '', v === INS ? 'txt' : '');
+  let h = `<button class="btn alt" data-v="lotes">‹ Voltar</button><h2>Lote ${esc(x.id)}</h2>
+  <p>${esc(x.categoria)} · ${esc(x.sexo)} · <span class="chip">${esc(x.etapaAtual)}</span> <span class="chip gd">${esc(x.situacao)}</span> ${chips(x.alertas)}</p>
+  <div class="grid g4">${g('Quantidade atual', fN(x.qtd))}${g('Peso médio', x.pm != null ? fN(x.pm, 1) + ' kg' : INS)}${g('Peso total', x.pt != null ? fN(x.pt, 0) + ' kg' : INS)}${g('Arrobas', x.arr != null ? fN(x.arr, 1) + ' @' : INS)}
+  ${g('GMD último período', x.gmd != null ? fN(x.gmd, 3) + ' kg/dia' : INS)}${g('GMD acumulado', x.gmdAc != null ? fN(x.gmdAc, 3) + ' kg/dia' : INS)}${g('Despesas do lote', fR(x.desp))}${g('Custo por animal', x.custoAnimal != null ? fR(x.custoAnimal) : INS)}</div>
+  <div class="row"><button class="btn" data-new="pes" data-pl="${esc(x.id)}">+ Pesagem</button><button class="btn alt" data-new="mov" data-pl="${esc(x.id)}">+ Movimentação</button><button class="btn alt" data-edit="lotes" data-id="${esc(x._id)}">Editar lote</button></div>
+  <h3>Quantidade</h3><div class="card"><table><tr><td>Quantidade inicial</td><td>${fN(num(x.qi))}</td></tr><tr><td>+ Compras</td><td>${fN(x.compras)}</td></tr><tr><td>+ Nascimentos e entradas</td><td>${fN(x.entradas)}</td></tr><tr><td>− Vendas</td><td>${fN(x.vendas)}</td></tr><tr><td>− Mortes</td><td>${fN(x.mortes)}</td></tr><tr><td>− Outras saídas</td><td>${fN(x.saidas)}</td></tr><tr><th>Quantidade atual</th><th>${fN(x.qtd)}</th></tr></table></div>`;
+  h += `<h3>Evolução de peso</h3>`;
+  if (!x.evol.length) h += '<div class="card"><p class="note">Nenhuma pesagem deste lote.</p></div>';
+  else {
+    h += `<div class="card">${bars(x.evol.slice(-10).map(e => ({l: fD(e.data), v: e.pm})), v => fN(v, 1) + ' kg')}</div>
+    <div class="scroll" style="margin-top:10px"><table><tr><th>Data</th><th>Animais</th><th>Peso médio</th><th>Diferença</th><th>Dias</th><th>GMD</th><th>%</th></tr>${x.evol.slice().reverse().map(e => `<tr><td>${fD(e.data)}</td><td>${fN(e.qtd)}</td><td>${fN(e.pm, 1)} kg</td><td>${e.dif != null ? fN(e.dif, 1) + ' kg' : INS}</td><td>${e.dias != null ? e.dias : '—'}</td><td>${e.gmd != null ? fN(e.gmd, 3) : '—'}</td><td>${e.pct != null ? fN(e.pct * 100, 1) + '%' : '—'}</td></tr>`).join('')}</table></div>
+    ${x.evol.some(e => e.qtdMudou) ? '<p class="note">A quantidade pesada mudou entre pesagens (houve entradas/saídas): compare com cautela.</p>' : ''}`;
+  }
+  const hist = [...S.mov.filter(m => m.lote === id || m.destino === id).map(m => [m.data, m.tipo + (m.tipo === 'Transferência entre lotes' ? (m.lote === id ? ' → ' + m.destino : ' ← ' + m.lote) : m.tipo === 'Mudança de etapa' ? ' → ' + m.etapa : ''), m.qtd]),
+    ...S.compras.filter(c => c.lote === id).map(c => [c.data, 'Compra', c.qtd]), ...S.rec.filter(r => r.lote === id && r.tipo === 'Venda de animais').map(r => [r.data, 'Venda', r.qtd])].sort((a, b) => dn(b[0]) - dn(a[0]));
+  h += `<h3>Histórico</h3><div class="card">${hist.length ? `<table>${hist.map(r => `<tr><td>${fD(r[0])} · ${esc(r[1])}</td><td>${r[2] ? fN(num(r[2])) : ''}</td></tr>`).join('')}</table>` : '<p class="note">Sem movimentações.</p>'}</div>`;
+  return h;
+}
+function vPesagens() {
+  const ls = calc(), ev = ls.flatMap(x => x.evol.map(e => ({...e}))).sort((a, b) => dn(b.data) - dn(a.data));
+  let h = `<div class="sec"><h2>Pesagens</h2><button class="btn gold" data-new="pes">+ Nova pesagem</button></div>
+  <p class="note">Cada cartão é um lote numa data. O GMD compara com a pesagem anterior do mesmo lote.</p><div class="list">`;
+  h += ev.length ? ev.map(e => `<button class="item" data-lote="${esc(e.lote)}"><div class="t"><span>${esc(e.lote)}</span><span>${fD(e.data)}</span></div>
+    <div class="n"><span>Animais: <b>${fN(e.qtd)}</b></span><span>Peso médio: <b>${fN(e.pm, 1)} kg</b></span><span><b>${fN(e.pm / S.cfg.kgArroba, 2)} @</b></span></div>
+    <div class="n">${e.ant != null ? `<span>Ganho: <b>${fN(e.dif, 1)} kg</b> em ${e.dias} dias</span><span>GMD: <b>${e.gmd != null ? fN(e.gmd, 3) + ' kg/dia' : '—'}</b></span>` : '<span class="chip">Primeira pesagem do lote</span>'}${e.tipos.size > 1 ? '<span class="chip w">Coletiva e individual na mesma data</span>' : ''}</div></button>`).join('') : '<div class="card empty"><p>Nenhuma pesagem ainda.</p></div>';
+  h += `</div><h3>Lançamentos de pesagem</h3>` + recList('pes');
+  return h;
+}
+const MENU = [['compras', 'Compras de animais'], ['mov', 'Nascimentos, mortes e transferências'], ['med', 'Medicamentos e tratamentos'], ['desp', 'Despesas'], ['rec', 'Receitas e vendas'], ['est', 'Estoque'], ['etapas', 'Cria · Recria · Engorda'], ['rel', 'Relatórios'], ['cfg', 'Configurações'], ['exp', 'Exportar dados']];
+const vMais = () => `<h2>Mais opções</h2><div class="menu">${MENU.map(([k, t]) => `<button class="btn alt" data-v="${k}">${t}</button>`).join('')}</div>`;
+
+/* ---------- formulários ---------- */
+const lotIds = () => S.lotes.map(l => l.id);
+const F = {
+  lotes: {t: 'Lote', f: [
+    {k: 'id', l: 'Identificação do lote', req: 1, h: 'Código único. Ex.: L01'},
+    {k: 'categoria', l: 'Categoria', req: 1, o: () => S.cfg.categorias}, {k: 'sexo', l: 'Sexo', req: 1, o: () => SEXOS},
+    {k: 'qi', l: 'Quantidade inicial', ty: 'int', req: 1, h: 'Animais que JÁ ESTÃO na fazenda. Se o lote veio de uma compra, coloque 0 e lance a compra.'},
+    {k: 'entrada', l: 'Data de entrada', ty: 'date', req: 1, d: hoje}, {k: 'origem', l: 'Origem'},
+    {k: 'finalidade', l: 'Finalidade', o: () => S.cfg.finalidades}, {k: 'etapa', l: 'Etapa', req: 1, o: () => ETAPAS, h: 'Para mudar depois, lance "Mudança de etapa" (o histórico fica guardado).'},
+    {k: 'situacao', l: 'Situação', req: 1, o: () => ['Ativo', 'Encerrado'], d: () => 'Ativo'}, {k: 'obs', l: 'Observações', ty: 'area'}]},
+  mov: {t: 'Movimentação do rebanho', f: [
+    {k: 'data', l: 'Data', ty: 'date', req: 1, d: hoje}, {k: 'tipo', l: 'Tipo', req: 1, o: () => Object.keys(TIPOS_MOV), h: 'Compras e vendas têm lançamento próprio.'},
+    {k: 'lote', l: 'Lote', req: 1, o: lotIds, h: 'Na transferência, é o lote de ORIGEM.'},
+    {k: 'destino', l: 'Lote de destino', req: 1, o: lotIds, s: v => v.tipo === 'Transferência entre lotes'},
+    {k: 'qtd', l: 'Quantidade de animais', ty: 'int', req: 1, s: v => v.tipo !== 'Mudança de etapa'},
+    {k: 'etapa', l: 'Nova etapa', req: 1, o: () => ETAPAS, s: v => v.tipo === 'Mudança de etapa'}, {k: 'obs', l: 'Observações', ty: 'area'}]},
+  compras: {t: 'Compra de animais', f: [
+    {k: 'data', l: 'Data', ty: 'date', req: 1, d: hoje}, {k: 'origem', l: 'Origem / vendedor'},
+    {k: 'categoria', l: 'Categoria', req: 1, o: () => S.cfg.categorias}, {k: 'sexo', l: 'Sexo', req: 1, o: () => SEXOS},
+    {k: 'qtd', l: 'Quantidade', ty: 'int', req: 1}, {k: 'peso', l: 'Peso TOTAL (kg)', ty: 'num', h: 'Peso de todos juntos. Opcional, mas necessário para o valor por arroba.'},
+    {k: 'valor', l: 'Valor total (R$)', ty: 'num', req: 1}, {k: 'lote', l: 'Lote de destino', req: 1, o: lotIds}, {k: 'obs', l: 'Observações', ty: 'area'}]},
+  pes: {t: 'Pesagem', f: [
+    {k: 'data', l: 'Data da pesagem', ty: 'date', req: 1, d: hoje}, {k: 'lote', l: 'Lote', req: 1, o: lotIds},
+    {k: 'tipo', l: 'Tipo de pesagem', req: 1, o: () => ['Coletiva', 'Individual'], d: () => 'Coletiva'},
+    {k: 'animal', l: 'Identificação do animal', s: v => v.tipo === 'Individual'},
+    {k: 'qtd', l: 'Quantidade de animais pesados', ty: 'int', req: 1, s: v => v.tipo !== 'Individual'},
+    {k: 'peso', l: 'Peso TOTAL (kg)', ty: 'num', req: 1, h: 'Some o peso de todos os animais pesados. O peso médio é calculado.'},
+    {k: 'categoria', l: 'Categoria (opcional)', o: () => S.cfg.categorias}, {k: 'obs', l: 'Observações', ty: 'area'}]},
+  med: {t: 'Tratamento', f: [
+    {k: 'produto', l: 'Produto', req: 1, dl: () => S.est.map(e => e.produto)}, {k: 'lote', l: 'Lote tratado', req: 1, o: lotIds},
+    {k: 'data', l: 'Data da aplicação', ty: 'date', req: 1, d: hoje}, {k: 'dur', l: 'Duração informada (dias)', ty: 'int', req: 1},
+    {k: 'resp', l: 'Responsável'}, {k: 'animais', l: 'Animais tratados', ty: 'int'},
+    {k: 'qtdProd', l: 'Quantidade de produto usada', ty: 'num', h: 'Se o produto estiver no Estoque, a quantidade sai do estoque automaticamente.'},
+    {k: 'obs', l: 'Observações', ty: 'area'}]},
+  desp: {t: 'Despesa', f: [
+    {k: 'data', l: 'Data', ty: 'date', req: 1, d: hoje}, {k: 'desc', l: 'Descrição', req: 1}, {k: 'categoria', l: 'Categoria', req: 1, o: () => S.cfg.catDesp},
+    {k: 'valor', l: 'Valor (R$)', ty: 'num', req: 1}, {k: 'pag', l: 'Forma de pagamento', o: () => S.cfg.pagamentos},
+    {k: 'lote', l: 'Lote (opcional)', o: lotIds, h: 'Informe para calcular o custo do lote.'}, {k: 'etapa', l: 'Etapa (opcional)', o: () => [...ETAPAS, 'Geral']},
+    {k: 'obs', l: 'Observações', ty: 'area'}]},
+  rec: {t: 'Receita', f: [
+    {k: 'data', l: 'Data', ty: 'date', req: 1, d: hoje}, {k: 'tipo', l: 'Tipo', req: 1, o: () => ['Venda de animais', 'Outras receitas'], d: () => 'Venda de animais', h: 'Venda de animais tira os animais do lote.'},
+    {k: 'desc', l: 'Descrição', req: 1}, {k: 'lote', l: 'Lote', req: 1, o: lotIds, s: v => v.tipo === 'Venda de animais'},
+    {k: 'qtd', l: 'Quantidade vendida', ty: 'int', req: 1, s: v => v.tipo === 'Venda de animais'},
+    {k: 'peso', l: 'Peso TOTAL (kg)', ty: 'num', s: v => v.tipo === 'Venda de animais'}, {k: 'valor', l: 'Valor total (R$)', ty: 'num', req: 1}, {k: 'obs', l: 'Observações', ty: 'area'}]},
+  est: {t: 'Produto do estoque', f: [
+    {k: 'produto', l: 'Produto', req: 1}, {k: 'categoria', l: 'Categoria', req: 1, o: () => S.cfg.catEst}, {k: 'unidade', l: 'Unidade', req: 1, o: () => S.cfg.unidades},
+    {k: 'qi', l: 'Quantidade inicial', ty: 'num', req: 1}, {k: 'minimo', l: 'Estoque mínimo', ty: 'num'}, {k: 'validade', l: 'Validade', ty: 'date'}, {k: 'obs', l: 'Observações', ty: 'area'}]},
+  movest: {t: 'Entrada / saída de estoque', f: [
+    {k: 'data', l: 'Data', ty: 'date', req: 1, d: hoje}, {k: 'produto', l: 'Produto', req: 1, o: () => S.est.map(e => e.produto)},
+    {k: 'tipo', l: 'Tipo', req: 1, o: () => ['Entrada', 'Saída']}, {k: 'qtd', l: 'Quantidade', ty: 'num', req: 1}, {k: 'obs', l: 'Observações', ty: 'area'}]},
+};
+let form = null;
+function openForm(type, rec, preset) {
+  const v = rec ? {...rec} : {};
+  if (!rec) F[type].f.forEach(f => { if (f.d) v[f.k] = f.d(); });
+  if (preset) Object.assign(v, preset);
+  form = {type, v, id: rec ? rec._id : null, err: '', warn: '', confirmWarn: false, confirmDel: false};
+  drawForm(); showSheet();
+}
+function drawForm() {
+  const {type, v} = form, def = F[type];
+  let h = `<h2>${form.id ? 'Editar' : 'Novo'}: ${esc(def.t)}</h2><form id="frm" novalidate>`;
+  def.f.forEach(f => {
+    if (f.s && !f.s(v)) return;
+    const val = v[f.k] ?? '', id = 'f_' + f.k;
+    let inp;
+    if (f.o) inp = `<select id="${id}" name="${f.k}">${opts(f.o(), val)}</select>`;
+    else if (f.ty === 'area') inp = `<textarea id="${id}" name="${f.k}">${esc(val)}</textarea>`;
+    else {
+      const t = f.ty === 'date' ? 'date' : (f.ty === 'int' || f.ty === 'num') ? 'number' : 'text';
+      inp = `<input id="${id}" name="${f.k}" type="${t}" value="${esc(val)}"${t === 'number' ? ` inputmode="${f.ty === 'int' ? 'numeric' : 'decimal'}" step="${f.ty === 'int' ? '1' : 'any'}" min="0"` : ''}${f.dl ? ` list="dl_${f.k}"` : ''}${type === 'lotes' && f.k === 'id' && form.id && refsLote(form.v.id) ? ' readonly' : ''}>`;
+      if (f.dl) inp += `<datalist id="dl_${f.k}">${f.dl().map(o => `<option value="${esc(o)}">`).join('')}</datalist>`;
+    }
+    h += `<label class="f" for="${id}"><span>${esc(f.l)}${f.req ? ' <em>*</em>' : ''}</span>${inp}${f.h ? `<small>${esc(f.h)}</small>` : ''}</label>`;
+  });
+  h += `<div id="prev">${preview()}</div>`;
+  if (form.err) h += `<div class="err">${esc(form.err)}</div>`;
+  if (form.warn) h += `<div class="wrn">${esc(form.warn)}<br>Toque em salvar de novo para confirmar.</div>`;
+  h += `<div class="row"><button class="btn" type="submit">Salvar</button><button class="btn alt" type="button" id="cancel">Cancelar</button></div>`;
+  if (form.id) h += `<div class="row"><button class="btn bad" type="button" id="del">${form.confirmDel ? 'Toque de novo para EXCLUIR' : 'Excluir'}</button></div>`;
+  $('#sheet').innerHTML = h + '</form>';
+}
+function preview() {
+  const {type, v} = form, C = S.cfg;
+  if (type === 'pes') { const q = v.tipo === 'Individual' ? 1 : num(v.qtd), p = num(v.peso); return q && p ? `<div class="prev">Peso médio: ${fN(p / q, 1)} kg · ${fN(p / q / C.kgArroba, 2)} @ por animal</div>` : ''; }
+  if (type === 'compras') { const q = num(v.qtd), p = num(v.peso), r = num(v.valor); return q && r ? `<div class="prev">${fR(r / q)} por animal${p ? ' · ' + fN(p / q, 1) + ' kg médio · ' + fR(r / (p / C.kgArroba)) + ' por arroba' : ''}</div>` : ''; }
+  if (type === 'rec' && v.tipo === 'Venda de animais') { const q = num(v.qtd), p = num(v.peso), r = num(v.valor); return q && r ? `<div class="prev">${fR(r / q)} por animal${p ? ' · ' + fR(r / (p / C.kgArroba)) + ' por arroba' : ''}</div>` : ''; }
+  if (type === 'med' && v.data && num(v.dur)) { const f = dn(v.data) + num(v.dur), d = new Date(f * 864e5); return `<div class="prev">Término previsto: ${pad(d.getUTCDate())}/${pad(d.getUTCMonth() + 1)}/${d.getUTCFullYear()}</div>`; }
+  return '';
+}
+const refsLote = id => S.compras.some(c => c.lote === id) || S.mov.some(m => m.lote === id || m.destino === id) || S.pes.some(p => p.lote === id) || S.rec.some(r => r.lote === id) || S.desp.some(d => d.lote === id) || S.med.some(m => m.lote === id);
+function validar() {
+  const {type, v} = form, def = F[type], C = S.cfg;
+  if (type === 'pes' && v.tipo === 'Individual') v.qtd = 1;
+  for (const f of def.f) {
+    if (f.s && !f.s(v)) { delete v[f.k]; continue; }
+    const x = v[f.k];
+    if (f.req && (x === '' || x == null)) return 'Preencha: ' + f.l;
+    if (x !== '' && x != null && (f.ty === 'int' || f.ty === 'num')) {
+      const n = Number(x); if (!isFinite(n) || n < 0) return f.l + ': número inválido';
+      if (f.ty === 'int' && !Number.isInteger(n)) return f.l + ': use número inteiro';
+      v[f.k] = n;
+    }
+    if (f.o && x && !f.o().includes(x)) return f.l + ': escolha uma opção da lista';
+  }
+  const others = S[type].filter(r => r._id !== form.id);
+  if (type === 'lotes' && others.some(r => r.id.trim().toLowerCase() === String(v.id).trim().toLowerCase())) return 'Já existe um lote com esta identificação.';
+  if (type === 'est' && others.some(r => r.produto.trim().toLowerCase() === String(v.produto).trim().toLowerCase())) return 'Este produto já está cadastrado.';
+  if (['mov', 'compras', 'pes', 'rec'].includes(type) && 'qtd' in v && v.qtd <= 0) return 'A quantidade deve ser maior que zero.';
+  if (['desp'].includes(type) && v.valor <= 0) return 'O valor deve ser maior que zero.';
+  if (type === 'med' && v.dur <= 0) return 'A duração deve ser maior que zero.';
+  if (type === 'movest' && v.qtd <= 0) return 'A quantidade deve ser maior que zero.';
+  if (type === 'mov' && v.tipo === 'Transferência entre lotes' && v.destino === v.lote) return 'O lote de destino deve ser diferente do lote de origem.';
+  if (type === 'pes') { const pm = v.peso / v.qtd; if (!(v.peso > 0)) return 'Informe o peso total.'; if (pm < C.pesoMin || pm > C.pesoMax) return `Peso médio de ${fN(pm, 1)} kg está fora do normal. Confira se digitou o PESO TOTAL de todos os animais.`; }
+  return '';
+}
+function avisos() {
+  const {type, v} = form, others = S[type].filter(r => r._id !== form.id), w = [];
+  const keys = {mov: ['data', 'tipo', 'lote', 'destino', 'qtd'], compras: ['data', 'qtd', 'valor', 'lote'], pes: ['data', 'lote', 'animal', 'qtd', 'peso'], med: ['produto', 'lote', 'data'], desp: ['data', 'categoria', 'valor', 'desc'], rec: ['data', 'tipo', 'valor', 'qtd'], movest: ['data', 'produto', 'tipo', 'qtd']}[type];
+  if (keys && others.some(r => keys.every(k => String(r[k] ?? '') === String(v[k] ?? '')))) w.push('Já existe um lançamento igual a este (possível duplicidade).');
+  const lote = calc().find(x => x.id === v.lote);
+  const sai = (type === 'mov' && ['S', 'T'].includes(TIPOS_MOV[v.tipo])) || (type === 'rec' && v.tipo === 'Venda de animais');
+  if (sai && lote && !form.id && v.qtd > lote.qtd) w.push(`O lote ${lote.id} tem só ${lote.qtd} animal(is): ficará com saldo negativo.`);
+  if (type === 'compras' && v.peso) { const pm = v.peso / v.qtd; if (pm < S.cfg.pesoMin || pm > S.cfg.pesoMax) w.push(`Peso médio de ${fN(pm, 1)} kg parece errado: confira se é o peso TOTAL.`); }
+  if (type === 'med' && v.qtdProd && !S.est.some(e => e.produto === v.produto)) w.push('Produto não está no Estoque: a quantidade não será baixada.');
+  if (type === 'lotes' && num(v.qi) > 0 && S.compras.some(c => c.lote === v.id && c.data === v.entrada)) w.push('Há compra para este lote na data de entrada: a quantidade inicial pode estar contando os mesmos animais.');
+  return w.join(' ');
+}
+async function salvar() {
+  form.err = validar();
+  if (form.err) { form.warn = ''; drawForm(); return; }
+  const w = avisos();
+  if (w && !form.confirmWarn) { form.warn = w; form.confirmWarn = true; drawForm(); return; }
+  if (!online) { form.err = 'Sem conexão com o armazenamento: não foi possível salvar.'; drawForm(); return; }
+  const {_id, ...data} = form.v;
+  if (form.type === 'lotes' && form.id) {
+    const old = S.lotes.find(l => l._id === form.id);
+    if (old && old.id !== data.id && refsLote(old.id)) { form.err = 'Este lote já tem lançamentos: a identificação não pode ser trocada.'; drawForm(); return; }
+  }
+  try { await db.collection(base + '/lists/' + form.type).doc(form.id || newId()).set(data); hideSheet(); toast('Salvo!'); }
+  catch (e) { form.err = 'Não foi possível salvar. Tente de novo.'; drawForm(); }
+}
+async function excluir() {
+  if (!form.confirmDel) { form.confirmDel = true; drawForm(); return; }
+  if (form.type === 'lotes' && refsLote(form.v.id)) { form.err = 'Este lote tem lançamentos. Em vez de excluir, mude a situação para "Encerrado".'; form.confirmDel = false; drawForm(); return; }
+  if (form.type === 'est' && (S.movest.some(m => m.produto === form.v.produto))) { form.err = 'Este produto tem movimentações: exclua-as antes.'; form.confirmDel = false; drawForm(); return; }
+  try { await db.collection(base + '/lists/' + form.type).doc(form.id).delete(); hideSheet(); toast('Excluído.'); }
+  catch (e) { form.err = 'Não foi possível excluir.'; drawForm(); }
+}
+
+/* ---------- listas genéricas ---------- */
+const CARD = {
+  mov: m => [m.tipo, fD(m.data), `${esc(m.lote)}${m.destino ? ' → ' + esc(m.destino) : ''}${m.etapa ? ' → ' + esc(m.etapa) : ''}`, m.qtd ? `Quantidade: <b>${fN(m.qtd)}</b>` : ''],
+  compras: c => [c.lote + ' · ' + fN(c.qtd) + ' animais', fD(c.data), `${esc(c.categoria)} · ${esc(c.sexo)}${c.origem ? ' · ' + esc(c.origem) : ''}`, `<span>Total: <b>${fR(c.valor)}</b></span><span>Por animal: <b>${fR(c.valor / c.qtd)}</b></span>${c.peso ? `<span>Peso médio: <b>${fN(c.peso / c.qtd, 1)} kg</b></span><span>Por arroba: <b>${fR(c.valor / (c.peso / S.cfg.kgArroba))}</b></span>` : ''}`],
+  pes: p => [p.lote + (p.animal ? ' · ' + p.animal : ''), fD(p.data), `${esc(p.tipo)} · ${fN(p.qtd)} animal(is)`, `<span>Peso total: <b>${fN(p.peso, 1)} kg</b></span><span>Médio: <b>${fN(p.peso / p.qtd, 1)} kg</b></span>`],
+  med: m => { const t = tratStatus(m); return [m.produto, chips([[t.st === 'Termina em breve' ? 'w' : t.st === 'Concluído' ? 'gd' : '', t.st]]), `Lote ${esc(m.lote)} · início ${fD(m.data)} · ${fN(m.dur)} dias`, `<span>Passaram: <b>${t.dec} dias</b></span><span>Faltam: <b>${t.rest} dias</b></span><span><b>${fN(t.pct * 100, 0)}%</b> do período</span>`]; },
+  desp: d => [d.desc, fR(d.valor), `${fD(d.data)} · ${esc(d.categoria)}${d.lote ? ' · lote ' + esc(d.lote) : ''}${d.etapa ? ' · ' + esc(d.etapa) : ''}`, ''],
+  rec: r => [r.desc, fR(r.valor), `${fD(r.data)} · ${esc(r.tipo)}${r.lote ? ' · lote ' + esc(r.lote) : ''}`, r.qtd ? `<span>Animais: <b>${fN(r.qtd)}</b></span><span>Por animal: <b>${fR(r.valor / r.qtd)}</b></span>${r.peso ? `<span>Por arroba: <b>${fR(r.valor / (r.peso / S.cfg.kgArroba))}</b></span>` : ''}` : ''],
+  movest: m => [m.produto, m.tipo, fD(m.data), `Quantidade: <b>${fN(m.qtd, 2)}</b>`],
+};
+function recList(type, q = '') {
+  const qq = q.trim().toLowerCase();
+  const rs = S[type].filter(r => !qq || JSON.stringify(r).toLowerCase().includes(qq)).sort((a, b) => dn(b.data) - dn(a.data));
+  if (!rs.length) return '<div class="card empty"><p>Nada lançado ainda.</p></div>';
+  return `<div class="list">${rs.slice(0, 200).map(r => { const [t, rt, m, n] = CARD[type](r);
+    return `<button class="item" data-edit="${type}" data-id="${esc(r._id)}"><div class="t"><span>${esc(t)}</span><span>${rt.startsWith('<span') ? rt : esc(rt)}</span></div><div class="m">${m}</div>${n ? `<div class="n">${n}</div>` : ''}${r.obs ? `<div class="m">${esc(r.obs)}</div>` : ''}</button>`; }).join('')}</div>${rs.length > 200 ? '<p class="note">Mostrando os 200 mais recentes. Use a busca.</p>' : ''}`;
+}
+const TIT = {mov: 'Nascimentos, mortes e transferências', compras: 'Compras de animais', med: 'Medicamentos e tratamentos', desp: 'Despesas', rec: 'Receitas e vendas', movest: 'Movimentações de estoque'};
+function vLista(type) {
+  let k = '';
+  if (type === 'compras') { const v = S.compras.reduce((a, c) => a + num(c.valor), 0), q = S.compras.reduce((a, c) => a + num(c.qtd), 0); k = kpi('Total investido', fR(v)) + kpi('Animais comprados', fN(q)); }
+  if (type === 'desp') { const T = hoje().slice(0, 7), Y = hoje().slice(0, 4); k = kpi('Total', fR(S.desp.reduce((a, d) => a + num(d.valor), 0))) + kpi('Este mês', fR(S.desp.filter(d => d.data.startsWith(T)).reduce((a, d) => a + num(d.valor), 0))) + kpi('Este ano', fR(S.desp.filter(d => d.data.startsWith(Y)).reduce((a, d) => a + num(d.valor), 0))); }
+  if (type === 'rec') k = kpi('Receitas totais', fR(S.rec.reduce((a, r) => a + num(r.valor), 0))) + kpi('Animais vendidos', fN(S.rec.filter(r => r.tipo === 'Venda de animais').reduce((a, r) => a + num(r.qtd), 0)));
+  if (type === 'mov') k = kpi('Nascimentos', fN(S.mov.filter(m => m.tipo === 'Nascimento').reduce((a, m) => a + num(m.qtd), 0))) + kpi('Mortes', fN(S.mov.filter(m => m.tipo === 'Morte').reduce((a, m) => a + num(m.qtd), 0)));
+  if (type === 'med') { const st = S.med.map(tratStatus); k = kpi('Em andamento', st.filter(t => ['Em andamento', 'Termina em breve'].includes(t.st)).length) + kpi('Terminando', st.filter(t => t.st === 'Termina em breve').length) + kpi('Agendados', st.filter(t => t.st === 'Agendado').length); }
+  return `<button class="btn alt" data-v="mais">‹ Voltar</button><div class="sec"><h2>${TIT[type]}</h2><button class="btn gold" data-new="${type}">+ Novo</button></div>
+  ${type === 'med' ? '<p class="note">O contador só acompanha o período informado. Não substitui a orientação do veterinário.</p>' : ''}
+  ${k ? `<div class="grid g4">${k}</div>` : ''}<input class="search" type="search" placeholder="Buscar…" data-search="${type}" value="${esc(param || '')}"><div id="lst">${recList(type, param || '')}</div>`;
+}
+function vEstoque() {
+  const est = estoque();
+  return `<button class="btn alt" data-v="mais">‹ Voltar</button><div class="sec"><h2>Estoque</h2><button class="btn gold" data-new="est">+ Produto</button></div>
+  <div class="row" style="margin-top:0"><button class="btn" data-new="movest" data-mt="Entrada">+ Entrada</button><button class="btn alt" data-new="movest" data-mt="Saída">− Saída</button></div><h3>Produtos</h3>
+  <div class="list">${est.length ? est.map(e => `<button class="item" data-edit="est" data-id="${esc(e._id)}"><div class="t"><span>${esc(e.produto)}</span><span>${fN(e.saldo, 2)} ${esc(e.unidade)}</span></div><div class="m">${esc(e.categoria)}${e.validade ? ' · validade ' + fD(e.validade) : ''}${e.minimo !== '' && e.minimo != null ? ' · mínimo ' + fN(num(e.minimo), 2) : ''}</div>${e.alertas.length ? `<div class="n">${chips(e.alertas)}</div>` : ''}</button>`).join('') : '<div class="card empty"><p>Nenhum produto cadastrado.</p></div>'}</div>
+  <h3>Entradas e saídas</h3>${recList('movest')}`;
+}
+function vEtapas() {
+  const et = param || 'Cria', ls = calc().filter(x => x.etapaAtual === et && x.situacao === 'Ativo');
+  const an = ls.reduce((a, x) => a + Math.max(0, x.qtd), 0), pes = ls.filter(x => x.pm != null), pq = pes.reduce((a, x) => a + Math.max(0, x.qtd), 0), pt = pes.reduce((a, x) => a + x.pt, 0);
+  const gq = ls.filter(x => x.gmd != null), gm = gq.reduce((a, x) => a + Math.max(0, x.qtd), 0) ? gq.reduce((a, x) => a + x.gmd * Math.max(0, x.qtd), 0) / gq.reduce((a, x) => a + Math.max(0, x.qtd), 0) : null;
+  const dsp = S.desp.filter(d => (d.etapa || 'Geral') === et).reduce((a, d) => a + num(d.valor), 0);
+  let h = `<button class="btn alt" data-v="mais">‹ Voltar</button><h2>Etapas</h2><div class="seg">${ETAPAS.map(s => `<button data-f="${s}" class="${s === et ? 'on' : ''}">${s}</button>`).join('')}</div>
+  <div class="grid g4">${kpi('Animais', fN(an), ls.length + ' lote(s)')}${pq ? kpi('Peso médio', fN(pt / pq, 1) + ' kg') : kpi('Peso médio', INS, '', 'txt')}${gm != null ? kpi('GMD médio', fN(gm, 3) + ' kg/dia') : kpi('GMD médio', INS, '', 'txt')}${kpi('Despesas da etapa', fR(dsp))}</div>`;
+  if (et === 'Cria') {
+    const grp = (arr) => ls.filter(x => arr.includes(x.categoria)).reduce((a, x) => a + Math.max(0, x.qtd), 0);
+    const T = dn(hoje()), n12 = S.mov.filter(m => m.tipo === 'Nascimento' && T - dn(m.data) <= 365 && dn(m.data) <= T).reduce((a, m) => a + num(m.qtd), 0);
+    h += `<div class="grid g4" style="margin-top:12px">${kpi('Matrizes', fN(grp(S.cfg.matrizes)))}${kpi('Bezerros(as)', fN(grp(S.cfg.bezerros)))}${kpi('Nascimentos em 12 meses', fN(n12))}${kpi('Mortes nesses lotes', fN(ls.reduce((a, x) => a + x.mortes, 0)))}</div>`;
+  }
+  return h + `<h3>Lotes em ${et}</h3><div class="list">${ls.length ? ls.map(loteCard).join('') : '<div class="card empty"><p>Nenhum lote ativo nesta etapa.</p></div>'}</div>`;
+}
+let rel = {ini: '', fim: ''};
+function vRel() {
+  const a = rel.ini ? dn(rel.ini) : -1e9, b = rel.fim ? dn(rel.fim) : 1e9, inP = s => dn(s) >= a && dn(s) <= b;
+  const sum = (arr, f, c = () => true) => arr.filter(x => inP(x.data) && c(x)).reduce((s, x) => s + num(x[f]), 0);
+  const comp = sum(S.compras, 'valor'), rv = sum(S.rec, 'valor', r => r.tipo === 'Venda de animais'), ro = sum(S.rec, 'valor', r => r.tipo !== 'Venda de animais'), dp = sum(S.desp, 'valor');
+  const lin = (l, v, bold) => `<tr><td>${bold ? '<b>' + l + '</b>' : l}</td><td>${bold ? '<b>' + v + '</b>' : v}</td></tr>`;
+  let h = `<button class="btn alt" data-v="mais">‹ Voltar</button><h2>Relatórios</h2><div class="grid"><label class="f"><span>Data inicial</span><input type="date" id="ri" value="${esc(rel.ini)}"></label><label class="f"><span>Data final</span><input type="date" id="rf" value="${esc(rel.fim)}"></label></div>
+  <p class="note">${rel.ini || rel.fim ? 'Período escolhido.' : 'Sem datas = todo o histórico.'}</p>
+  <h3>Resumo do período</h3><div class="card"><table>${lin('Animais comprados', fN(sum(S.compras, 'qtd')))}${lin('Valor das compras', fR(comp))}${lin('Animais vendidos', fN(sum(S.rec, 'qtd', r => r.tipo === 'Venda de animais')))}${lin('Venda de animais', fR(rv))}${lin('Outras receitas', fR(ro))}${lin('Despesas', fR(dp))}${lin('Resultado', fR(rv + ro - dp - comp), 1)}${lin('Nascimentos', fN(sum(S.mov, 'qtd', m => m.tipo === 'Nascimento')))}${lin('Mortes', fN(sum(S.mov, 'qtd', m => m.tipo === 'Morte')))}</table></div>`;
+  const dc = S.cfg.catDesp.map(c => ({l: c, v: sum(S.desp, 'valor', d => d.categoria === c)})).filter(r => r.v > 0);
+  h += `<h3>Despesas por categoria</h3><div class="card">${dc.length ? bars(dc, fR) : '<p class="note">Sem despesas no período.</p>'}</div>`;
+  const ls = calc();
+  h += `<h3>Por etapa (rebanho atual)</h3><div class="scroll"><table><tr><th>Etapa</th><th>Lotes</th><th>Animais</th><th>Despesas no período</th></tr>${[...ETAPAS, 'Geral'].map(e => { const l = ls.filter(x => x.etapaAtual === e && x.situacao === 'Ativo'); return `<tr><td>${e}</td><td>${e === 'Geral' ? '—' : l.length}</td><td>${e === 'Geral' ? '—' : fN(l.reduce((s, x) => s + Math.max(0, x.qtd), 0))}</td><td>${fR(sum(S.desp, 'valor', d => (d.etapa || 'Geral') === e))}</td></tr>`; }).join('')}</table></div>`;
+  const ms = meses();
+  h += `<h3>Últimos 12 meses</h3><div class="scroll"><table><tr><th>Mês</th><th>Rebanho</th><th>Nasc.</th><th>Mortes</th><th>Compras</th><th>Receitas</th><th>Despesas</th><th>Resultado</th><th>Peso médio</th></tr>${ms.map(m => `<tr><td>${m.rot}</td><td>${fN(m.reb)}</td><td>${fN(m.nasc)}</td><td>${fN(m.mortes)}</td><td>${fR(m.compras)}</td><td>${fR(m.rec)}</td><td>${fR(m.desp)}</td><td${m.rec - m.desp - m.compras < 0 ? ' class="neg"' : ''}>${fR(m.rec - m.desp - m.compras)}</td><td>${m.peso ? fN(m.peso, 1) + ' kg' : '—'}</td></tr>`).join('')}</table></div>`;
+  return h;
+}
+const CF_NUM = [['alqTotal', 'Área total (alqueires)'], ['alqPast', 'Área de pastagem (alqueires)'], ['fator', 'Hectares por alqueire (goiano = 4,84)'], ['kgArroba', 'Quilos por arroba'], ['pesoUA', 'Peso de 1 UA (kg)'], ['avisoTrat', 'Aviso de fim de tratamento (dias antes)'], ['avisoVenc', 'Aviso de vencimento do estoque (dias antes)'], ['diasSemPes', 'Pesagem desatualizada após (dias)'], ['pesoMin', 'Peso médio mínimo aceito (kg)'], ['pesoMax', 'Peso médio máximo aceito (kg)']];
+const CF_LST = [['categorias', 'Categorias de animais'], ['matrizes', 'Categorias que contam como matriz'], ['bezerros', 'Categorias que contam como bezerro(a)'], ['finalidades', 'Finalidades'], ['catDesp', 'Categorias de despesa'], ['pagamentos', 'Formas de pagamento'], ['catEst', 'Categorias de estoque'], ['unidades', 'Unidades']];
+function vCfg() {
+  const C = S.cfg, ha = C.alqPast * C.fator, haT = C.alqTotal * C.fator;
+  return `<button class="btn alt" data-v="mais">‹ Voltar</button><h2>Configurações</h2><form id="cfgf" novalidate>
+  <label class="f"><span>Nome da propriedade</span><input name="nome" value="${esc(C.nome)}"></label>
+  <div class="card"><b>Áreas calculadas:</b> total ${fN(haT, 2)} ha · pastagem ${fN(ha, 2)} ha · restante ${fN(haT - ha, 2)} ha</div>
+  ${CF_NUM.map(([k, l]) => `<label class="f"><span>${l}</span><input name="${k}" type="number" step="any" inputmode="decimal" value="${esc(C[k])}"></label>`).join('')}
+  <h3>Listas (um item por linha)</h3>${CF_LST.map(([k, l]) => `<label class="f"><span>${l}</span><textarea name="${k}">${esc(C[k].join('\n'))}</textarea></label>`).join('')}
+  <div id="cfgerr"></div><div class="row"><button class="btn" type="submit">Salvar configurações</button></div></form>`;
+}
+async function salvarCfg(fm) {
+  const fd = new FormData(fm), c = {nome: String(fd.get('nome') || DEF.nome).trim()};
+  for (const [k, l] of CF_NUM) { const n = Number(fd.get(k)); if (!isFinite(n) || n <= 0) { $('#cfgerr').innerHTML = `<div class="err">${esc(l)}: informe um número maior que zero.</div>`; return; } c[k] = n; }
+  if (c.alqPast > c.alqTotal) { $('#cfgerr').innerHTML = '<div class="err">A pastagem não pode ser maior que a área total.</div>'; return; }
+  for (const [k] of CF_LST) c[k] = String(fd.get(k) || '').split('\n').map(s => s.trim()).filter(Boolean);
+  if (!c.categorias.length) { $('#cfgerr').innerHTML = '<div class="err">Informe ao menos uma categoria.</div>'; return; }
+  if (!online) { $('#cfgerr').innerHTML = '<div class="err">Sem conexão com o armazenamento.</div>'; return; }
+  try { await db.collection(base).doc('config').set(c); toast('Configurações salvas!'); } catch (e) { $('#cfgerr').innerHTML = '<div class="err">Não foi possível salvar.</div>'; }
+}
+const EXP = {lotes: 'Lotes', mov: 'Movimentacoes', compras: 'Compras', pes: 'Pesagens', med: 'Tratamentos', desp: 'Despesas', rec: 'Receitas', est: 'Estoque', movest: 'MovEstoque'};
+const vExp = () => `<button class="btn alt" data-v="mais">‹ Voltar</button><h2>Exportar dados</h2><p>Gera um arquivo .csv (abre no Excel) de cada cadastro, para guardar uma cópia de segurança.</p><div class="menu">${Object.entries(EXP).map(([k, l]) => `<button class="btn alt" data-exp="${k}">${l} (${S[k].length})</button>`).join('')}</div><div id="experr"></div>`;
+async function exportar(k) {
+  const rs = S[k], cols = [...new Set(F[k].f.map(f => f.k))];
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const csv = '﻿' + [cols.map(c => q(F[k].f.find(f => f.k === c).l)).join(';'), ...rs.map(r => cols.map(c => q(F[k].f.find(f => f.k === c).ty === 'date' ? fD(r[c]) : typeof r[c] === 'number' ? String(r[c]).replace('.', ',') : r[c])).join(';'))].join('\r\n');
+  try { const d = await claude.use('downloads'); if (!d) throw 0; await d.save({filename: 'gestao-bovina-garcia-' + EXP[k].toLowerCase() + '.csv', data: csv}); }
+  catch (e) { $('#experr').innerHTML = '<div class="wrn">O download não foi feito neste aparelho.</div>'; }
+}
+
+/* ---------- lançar ---------- */
+const LANCAR = [['pes', 'Pesagem'], ['compras', 'Compra de animais'], ['mov', 'Nascimento, morte ou transferência'], ['rec', 'Venda / receita'], ['desp', 'Despesa'], ['med', 'Tratamento'], ['movest', 'Entrada/saída de estoque'], ['lotes', 'Novo lote']];
+function abrirLancar() {
+  $('#sheet').innerHTML = `<h2>O que você quer lançar?</h2><div class="menu">${LANCAR.map(([k, l]) => `<button class="btn ${k === 'pes' ? '' : 'alt'}" data-new="${k}">${l}</button>`).join('')}</div><div class="row"><button class="btn alt" id="cancel" type="button">Fechar</button></div>`;
+  form = null; showSheet();
+}
+
+/* ---------- render e eventos ---------- */
+function render() {
+  $('#hNome').textContent = S.cfg.nome || DEF.nome;
+  const d = new Date(); $('#hData').textContent = `Gestão de pecuária de corte · ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+  const V = {painel: vPainel, lotes: vLotes, lote: () => vLote(param), pesagens: vPesagens, mais: vMais, est: vEstoque, etapas: vEtapas, rel: vRel, cfg: vCfg, exp: vExp};
+  const f = V[view] || (TIT[view] ? () => vLista(view) : vPainel);
+  if (document.activeElement && document.activeElement.matches('[data-search], #ri, #rf, #cfgf *')) {
+    if (view === 'cfg') return; // não apaga o que está sendo digitado
+  }
+  $('#view').innerHTML = f();
+  const navMap = {lote: 'lotes', est: 'mais', etapas: 'mais', rel: 'mais', cfg: 'mais', exp: 'mais'};
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.v === (navMap[view] || (TIT[view] ? 'mais' : view))));
+}
+function go(v, p = null) { view = v; param = p; try { sessionStorage.setItem('gbg-view', v === 'lote' ? 'lotes' : v); } catch (e) {} render(); scrollTo(0, 0); }
+function showSheet() { $('#ov').classList.add('on'); $('#sheet').classList.add('on'); $('#sheet').scrollTop = 0; }
+function hideSheet() { $('#ov').classList.remove('on'); $('#sheet').classList.remove('on'); form = null; }
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1800); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) { if (e.target.id === 'ov') hideSheet(); return; }
+  if (b.id === 'cancel') return hideSheet();
+  if (b.id === 'del') return excluir();
+  if (b.dataset.v) { if (b.dataset.v === 'lancar') return abrirLancar(); return go(b.dataset.v); }
+  if (b.dataset.new) { const pre = {}; if (b.dataset.pl) pre.lote = b.dataset.pl; if (b.dataset.mt) pre.tipo = b.dataset.mt; return openForm(b.dataset.new, null, pre); }
+  if (b.dataset.edit) { const r = S[b.dataset.edit].find(x => x._id === b.dataset.id); if (r) openForm(b.dataset.edit, r); return; }
+  if (b.dataset.lote) return go('lote', b.dataset.lote);
+  if (b.dataset.go) return go(b.dataset.go);
+  if (b.dataset.f) { param = b.dataset.f; return render(); }
+  if (b.dataset.exp) return exportar(b.dataset.exp);
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (form && t.closest('#frm') && t.name) { form.v[t.name] = t.value; form.confirmWarn = false; form.warn = ''; const p = $('#prev'); if (p) p.innerHTML = preview(); }
+  if (t.dataset.search) { param = t.value; $('#lst').innerHTML = recList(t.dataset.search, t.value); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (form && t.closest('#frm') && t.tagName === 'SELECT') { form.v[t.name] = t.value; drawForm(); }
+  if (t.id === 'ri' || t.id === 'rf') { rel[t.id === 'ri' ? 'ini' : 'fim'] = t.value; render(); }
+});
+document.addEventListener('submit', e => { e.preventDefault(); const fid = e.target.getAttribute('id'); if (fid === 'frm') salvar(); if (fid === 'cfgf') salvarCfg(e.target); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#sheet').classList.contains('on')) hideSheet(); });
+
+/* ---------- dados ---------- */
+render();
+const timer = setTimeout(() => { if (!online) $('#banner').innerHTML = '<div class="banner">Ainda conectando ao armazenamento dos seus dados… Verifique a internet.</div>'; }, 10000);
+(async () => {
+  try {
+    if (!window.claude || !claude.use) throw new Error('sem claude');
+    db = await claude.use('db'); const user = await claude.use('user');
+    if (!db || !user) throw new Error('indisponível');
+    base = 'data/users/' + await user.id();
+    let n = 0; const total = LISTS.length + 1, ok = () => { if (++n === total) { clearTimeout(timer); $('#banner').innerHTML = ''; } };
+    db.collection(base).doc('config').onSnapshot(s => { if (s.exists) S.cfg = {...DEF, ...s.data()}; if (!loaded.has('cfg')) { loaded.add('cfg'); ok(); } render(); }, () => {});
+    LISTS.forEach(nm => db.collection(base + '/lists/' + nm).onSnapshot(snap => {
+      S[nm] = snap.docs.map(d => ({...d.data(), _id: d.id}));
+      if (!loaded.has(nm)) { loaded.add(nm); ok(); }
+      if (!form) render();
+    }, () => { $('#banner').innerHTML = '<div class="banner">Erro ao ler os dados. Feche e abra de novo.</div>'; }));
+    online = true;
+  } catch (err) {
+    clearTimeout(timer);
+    $('#banner').innerHTML = '<div class="banner">Não foi possível acessar o armazenamento. Abra esta página pelo Claude, conectado à sua conta, para salvar os dados.</div>';
+    render();
+  }
+})();
+}
+</script>
+</body>
+</html>
